@@ -121,11 +121,23 @@ def sweep(project,parameter,values,*,output,cancel=None):
         except (KeyError,TypeError) as e: raise ValidationError("invalid sweep parameter") from e
         projects.append(Project.from_dict(d))
     root=Path(output);root.mkdir(parents=True,exist_ok=False)
-    results=[]
+    from .storage import write_json
+    from .errors import Cancelled
+    ledger={"parent_sha256":project.sha256,"parameter":parameter,"status":"running",
+            "members":[{"value":v,"sha256":p.sha256,"path":f"{i:03d}","status":"pending"} for i,(v,p) in enumerate(zip(values,projects))]}
+    def save():write_json(root/"sweep.json",ledger)
+    results=[];save()
     for i,p in enumerate(projects):
-        if cancel and cancel(): break
-        results.append(run(p,output=root/f"{i:03d}",cancel=cancel))
-    return results
+        if cancel and cancel():
+            ledger["status"]="cancelled";save();return results
+        member=ledger["members"][i];member["status"]="running";save()
+        try:
+            result=run(p,output=root/member["path"],cancel=cancel)
+            results.append(result);member.update(status=result.status,run_id=result.manifest["run_id"]);save()
+        except BaseException as e:
+            member["status"]="cancelled" if isinstance(e,(Cancelled,KeyboardInterrupt)) else "failed"
+            member["error"]=str(e);ledger["status"]=member["status"];save();raise
+    ledger["status"]="completed";save();return results
 
 def convergence(name,resolutions=(32,64,128),duration=.2,output="convergence"):
     from .storage import write_json

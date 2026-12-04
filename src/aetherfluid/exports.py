@@ -129,12 +129,25 @@ def scientific_export(result,path):
     finally:
         if staging.exists():shutil.rmtree(staging)
 
-def export(result,*,kind,path,view=None,timeline=None,index=-1,width=None,height=None,cancel=None):
+def export(result,*,kind,path,view=None,timeline=None,index=-1,width=None,height=None,cancel=None,on_progress=None):
     d=result.project.to_dict()["view"]
     view=view or View(d["field"],d["palette"],d["range_mode"],tuple(d["range"]) if d["range"] else None)
     if kind in ("png","svg"):
         if Path(path).suffix.lower()!="."+kind:raise ValidationError("output suffix does not match kind")
         return image_export(result,path,view,index,width or 2400,height or 1600)
-    if kind=="mp4":return video_export(result,path,view,timeline or Timeline(),width or 1920,height or 1080,cancel)
+    if kind=="mp4":return video_export(result,path,view,timeline or Timeline(),width or 1920,height or 1080,cancel,on_progress)
     if kind=="scientific":return scientific_export(result,path)
     raise ValidationError("unsupported export kind")
+
+def export_probe(result,path,field,x,y):
+    """Export a time series at the declared physical point using the shared probe."""
+    from .viz import probe
+    from .runtime import write_csv
+    path=Path(path)
+    if path.suffix.lower()!=".csv" or path.exists():raise StorageError("new .csv output required")
+    rows=[]
+    for i in range(len(result.times)):
+        d=probe(result,i,field,x,y)
+        rows.append({"time_s":d["time_s"],"field":field,"unit":d["unit"],"value":d["value"],
+                     "requested_x_m":x,"requested_y_m":y,"sample_x_m":d["sample_m"][0],"sample_y_m":d["sample_m"][1],"method":d["method"]})
+    write_csv(path,rows);return path

@@ -23,11 +23,11 @@ def doctor():
 def parser():
     p=argparse.ArgumentParser(prog="aetherfluid");p.add_argument("--version",action="version",version=__version__)
     sub=p.add_subparsers(dest="cmd",required=True)
-    for name in ("doctor","list-experiments","init","validate","run","inspect","compare","sweep","export","resume","studio","convergence","projection-preview","qualify-cavity"):
+    for name in ("doctor","list-experiments","init","validate","run","inspect","compare","sweep","export","resume","studio","convergence","projection-preview","qualify-cavity","probe"):
         q=sub.add_parser(name);q.add_argument("--json",action="store_true")
         if name in ("validate","run","sweep","projection-preview"):q.add_argument("project")
-        if name in ("inspect","compare","export"):q.add_argument("run")
-        if name in ("init","run","sweep","export","resume","convergence","qualify-cavity"):q.add_argument("--output",required=True)
+        if name in ("inspect","compare","export","probe"):q.add_argument("run")
+        if name in ("init","run","sweep","export","resume","convergence","qualify-cavity","probe"):q.add_argument("--output",required=True)
         if name=="init":
             q.add_argument("--experiment",choices=NAMES,required=True);q.add_argument("--nx",type=int,default=64)
             q.add_argument("--duration",type=float,default=.5);q.add_argument("--sample-period",type=float,default=.05)
@@ -41,6 +41,8 @@ def parser():
             q.add_argument("--width",type=int);q.add_argument("--height",type=int);q.add_argument("--speed",type=float,default=1.)
             q.add_argument("--hold",type=float,default=0.);q.add_argument("--caption",default="")
             q.add_argument("--start",type=float);q.add_argument("--end",type=float)
+        if name=="probe":
+            q.add_argument("--field",required=True);q.add_argument("--x",type=float,required=True);q.add_argument("--y",type=float,required=True)
         if name=="resume":q.add_argument("checkpoint")
         if name=="studio":q.add_argument("project",nargs="?")
         if name=="convergence":q.add_argument("--experiment",choices=("diffusion","translation","advection-diffusion","taylor-green"),required=True)
@@ -76,6 +78,9 @@ def main(argv=None):
             if not out["passed"]:
                 from .errors import VerificationError
                 raise VerificationError("cavity qualification failed; raw results retained")
+        elif a.cmd=="probe":
+            from .exports import export_probe
+            path=export_probe(open_run(a.run),a.output,a.field,a.x,a.y);out={"path":str(path),"kind":"probe"}
         elif a.cmd=="export":
             from .exports import export,Timeline
             from .viz import View

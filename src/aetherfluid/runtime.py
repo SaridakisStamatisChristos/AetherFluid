@@ -271,6 +271,12 @@ def run(project,*,output,on_progress=None,cancel=None,limits=None,pause=None,on_
                     ru,rv,mrate=momentum_rhs(u,v,g,b,nu);rate=max(rate,mrate)
                 remaining=event-t
                 dt=choose_dt(d["solver"]["timestep"],rate,remaining,previous)
+                cfg=d["solver"]["timestep"]
+                caps={"requested":cfg["max_dt_s"],"event":remaining}
+                if cfg["mode"]=="adaptive":
+                    if rate:caps["stability"]=cfg["safety"]/rate
+                    if previous is not None:caps["growth"]=1.25*previous
+                governing=min(caps,key=caps.get)
                 next_t=event if dt==remaining else t+dt
                 if next_t<=t: raise NumericalError("timestep makes no progress")
                 candidate={};sd={}
@@ -294,7 +300,7 @@ def run(project,*,output,on_progress=None,cancel=None,limits=None,pause=None,on_
                     if abs(balance)>1e-10*max(1.,abs(initial_mass[key]),abs(source_integrals[key]),abs(outflow_integrals[key])):
                         raise NumericalError("cumulative scalar budget failed")
                     sd.update({key+".cumulative_source":source_integrals[key],key+".cumulative_outflow":outflow_integrals[key],key+".cumulative_balance_error":balance})
-                stats.update(sd);stats.update({"dt":dt,"stability_budget":dt*rate,"local_rate":rate,
+                stats.update(sd);stats.update({"dt":dt,"requested_dt_s":cfg["max_dt_s"],"effective_dt_s":dt,"governing_constraint":governing,"stability_budget":dt*rate,"local_rate":rate,
                     "advective_cfl":dt*(float(np.max(abs(u)))/g.dx+float(np.max(abs(v)))/g.dy)})
                 check_cancel()
                 u,v,p,scalars=un,vn,pn,candidate

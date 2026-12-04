@@ -65,9 +65,10 @@ def create_window(path=None):
         settled=Signal(object,object)
         def __init__(self,result,kind,path,view,timeline,index):
             super().__init__();self.args=(result,kind,path,view,timeline,index);self.cancel_event=threading.Event()
+        progress=Signal(int,int)
         def run(self):
             r,k,p,v,t,i=self.args
-            try:self.settled.emit(export(r,kind=k,path=p,view=v,timeline=t,index=i,cancel=self.cancel_event.is_set),None)
+            try:self.settled.emit(export(r,kind=k,path=p,view=v,timeline=t,index=i,cancel=self.cancel_event.is_set,on_progress=self.progress.emit),None)
             except Exception as e:self.settled.emit(None,e)
 
     class Window(QMainWindow):
@@ -97,6 +98,7 @@ def create_window(path=None):
             self.pause_action=action("Pause solver",self.pause_run);self.pause_action.setEnabled(False)
             self.cancel_action=action("Cancel solver",self.cancel_run);self.cancel_action.setEnabled(False)
             self.export_action=action("Export",self.export_dialog);self.export_action.setEnabled(False)
+            self.cancel_export_action=action("Cancel export",self.cancel_export);self.cancel_export_action.setEnabled(False)
             action("Open result",self.open_result)
             action("Theme",self.toggle_theme)
             left=QWidget();l=QVBoxLayout(left)
@@ -150,6 +152,7 @@ def create_window(path=None):
             self.compare_metric=QComboBox();self.compare_metric.addItems(["energy","enstrophy","max_speed","divergence_linf","dye.mass"])
             buttons.addWidget(self.baseline,1);buttons.addWidget(self.compare_metric);cl.addLayout(buttons)
             self.compare_figure=Figure(figsize=(8,2),layout="constrained");self.compare_canvas=FigureCanvasQTAgg(self.compare_figure);cl.addWidget(self.compare_canvas)
+            self.probe_figure=Figure(figsize=(8,2),layout="constrained");self.probe_canvas=FigureCanvasQTAgg(self.probe_figure);self.tabs.addTab(self.probe_canvas,"Probe history")
             self.tabs.addTab(comparison,"Compare runs");self.baseline.currentIndexChanged.connect(self.plot_comparison);self.compare_metric.currentIndexChanged.connect(self.plot_comparison)
             bv.addWidget(self.tabs)
             db=self.dock("Timeline and diagnostics",bottom,Qt.DockWidgetArea.BottomDockWidgetArea);self.resizeDocks([db],[170],Qt.Orientation.Vertical)
@@ -320,6 +323,9 @@ def create_window(path=None):
             try:
                 d=probe(self.result,self.seek.value(),self.field.currentText(),event.xdata,event.ydata)
                 self.probe_label.setText(f"{d['field']} = {d['value']:.6g} {d['unit']} | cell {d['sample_m']} | {d['method']}")
+                self.probe_figure.clear();ax=self.probe_figure.add_subplot(111)
+                vals=[probe(self.result,i,d["field"],event.xdata,event.ydata)["value"] for i in range(len(self.result.times))]
+                ax.plot(self.result.times,vals);ax.set(xlabel="Physical time [s]",ylabel=f"{d['field']} [{d['unit']}]");self.probe_canvas.draw_idle()
             except FluidError as e:self.statusBar().showMessage(str(e))
         def plot_diagnostics(self):
             self.diag_figure.clear();ax=self.diag_figure.add_subplot(111)
@@ -370,10 +376,15 @@ def create_window(path=None):
             if not path:return
             self.export_worker=ExportWorker(self.result,k,path,self.view(),Timeline(fps.text(),start.value(),end.value(),speed.value(),hold.value(),caption.text()),self.seek.value())
             self.export_action.setEnabled(False);self.statusBar().showMessage("Exporting stored fields")
+            self.cancel_export_action.setEnabled(k=="mp4")
+            self.export_worker.progress.connect(lambda n,total:self.statusBar().showMessage(f"Encoding frame {n}/{total}"))
             self.export_worker.settled.connect(self.export_finished);self.export_worker.start()
+        def cancel_export(self):
+            if self.export_worker and self.export_worker.isRunning():self.export_worker.cancel_event.set()
         def export_finished(self,path,error):
-            self.export_action.setEnabled(True)
-            if error:self.error(error)
+            self.export_action.setEnabled(True);self.cancel_export_action.setEnabled(False)
+            if isinstance(error,Cancelled):self.statusBar().showMessage("Export cancelled")
+            elif error:self.error(error)
             else:self.statusBar().showMessage("Exported "+str(path))
         def toggle_theme(self):
             if self.styleSheet():self.setStyleSheet("")

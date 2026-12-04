@@ -14,7 +14,7 @@ def test_decoded_frames_match_scientific_states(tmp_path):
     view=View("dye","viridis");timeline=Timeline("30",hold_s=2.7)
     _,plan=timeline_plan(r,timeline)
     assert plan==timeline_plan(r,timeline)[1] and len(plan)==90
-    w,h=640,360
+    w,h=1920,1080
     path=export(r,kind="mp4",path=tmp_path/"film.mp4",view=view,timeline=timeline,width=w,height=h)
     meta=json.loads(path.with_suffix(".mp4.json").read_text())
     assert meta["frames"]==plan
@@ -44,3 +44,20 @@ def test_exchange_all_fields_independent_mass_divergence(tmp_path):
         div=(u[:,1:]-u[:,:-1])/g.dx+(v[1:,:]-v[:-1,:])/g.dy
         np.testing.assert_allclose(div,frame(other,i,"divergence").data,atol=1e-10,rtol=0)
         assert abs(frame(other,i,"dye").data.sum()*g.dx*g.dy-frame(r,0,"dye").data.sum()*g.dx*g.dy)<=1e-10
+
+def test_probe_csv_and_export_cancellation(tmp_path):
+    import csv
+    from aetherfluid.exports import export_probe
+    from aetherfluid.errors import Cancelled
+    r=run(experiment("translation",nx=8,duration_s=.03,sample_period_s=.015),output=tmp_path/"run")
+    p=export_probe(r,tmp_path/"probe.csv","dye",.2,.3)
+    with p.open(newline="") as f:rows=list(csv.DictReader(f))
+    assert len(rows)==len(r.times)
+    for i,row in enumerate(rows):
+        assert float(row["value"])==frame(r,i,"dye").data[2,1]
+        assert float(row["time_s"])==r.times[i]
+    if shutil.which("ffmpeg") and shutil.which("ffprobe"):
+        seen=[]
+        with pytest.raises(Cancelled):
+            export(r,kind="mp4",path=tmp_path/"cancel.mp4",view=View("dye","viridis"),timeline=Timeline("30",hold_s=1),width=320,height=180,cancel=lambda:bool(seen),on_progress=lambda n,total:seen.append(n))
+        assert seen==[1] and not (tmp_path/"cancel.mp4").exists()

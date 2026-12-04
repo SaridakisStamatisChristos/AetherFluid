@@ -127,3 +127,19 @@ def test_runtime_committed_frame_callback_and_budget(tmp_path):
     assert seen[0].times==(0.,) and seen[0].status=="running"
     with pytest.raises(ResourceError):run(p,output=tmp_path/"too-small",limits=Limits(max_steps=1))
     assert not (tmp_path/"too-small").exists()
+
+def test_step_constraint_and_sweep_ledger(tmp_path):
+    import json
+    p=experiment("diffusion",nx=12,duration_s=.035,sample_period_s=.013)
+    r=run(p,output=tmp_path/"run")
+    for row in rows(r,"steps"):
+        assert float(row["effective_dt_s"])==float(row["dt"])
+        assert float(row["dt"])<=float(row["requested_dt_s"])
+        assert row["governing_constraint"] in ("requested","event","stability","growth")
+    root=tmp_path/"sweep"
+    rs=sweep(p,"solver.timestep.max_dt_s",[.001,.002],output=root)
+    ledger=json.loads((root/"sweep.json").read_text())
+    assert ledger["status"]=="completed" and [m["run_id"] for m in ledger["members"]]==[r.manifest["run_id"] for r in rs]
+    root=tmp_path/"cancelled"
+    assert sweep(p,"solver.timestep.max_dt_s",[.001,.002],output=root,cancel=lambda:True)==[]
+    assert json.loads((root/"sweep.json").read_text())["status"]=="cancelled"
