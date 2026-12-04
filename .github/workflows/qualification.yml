@@ -79,6 +79,10 @@ jobs:
           cp wheels/sha256.json reports-out/wheelhouse-sha256.json
           cp wheels/lock.json reports-out/wheelhouse-lock.json
           cp wheels/requirements-lock.txt reports-out/requirements-lock.txt
+      - name: Native desktop workload and demo
+        if: matrix.python == '3.12'
+        shell: bash
+        run: '"$AFPY" tools/desktop_qualification.py reports-out/desktop'
       - name: Network-isolated Ubuntu runtime smoke
         if: runner.os == 'Linux'
         shell: bash
@@ -95,6 +99,9 @@ jobs:
             QT_QPA_PLATFORM=offscreen MPLBACKEND=Agg OMP_NUM_THREADS=1 \
             OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONUTF8=1 GITHUB_SHA="$GITHUB_SHA" AETHERFLUID_GIT_REVISION="$AETHERFLUID_GIT_REVISION" \
             "$AFPY" "$PWD/tools/offline_smoke.py" "$PWD/reports-out/offline" "$outer_net" "$runner_uid" "$runner_gid"
+      - name: Exact revision evidence inventory
+        if: always()
+        run: python tools/evidence_manifest.py reports-out
       - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
         if: always()
         with:
@@ -116,7 +123,7 @@ jobs:
       - run: test "$(git rev-parse HEAD)" = "$AETHERFLUID_GIT_REVISION"
       - run: python -m pip install -r requirements/core.txt .
       - name: Published cavity benchmark
-        run: python -m aetherfluid qualify-cavity --output qualification/cavity --nx 128 --duration 30 --json
+        run: /usr/bin/time -v -o cavity-time.txt python -m aetherfluid qualify-cavity --output qualification/cavity --nx 128 --duration 30 --json
       - name: Measure fixed workloads
         if: always()
         run: python benchmarks/run.py --output qualification/benchmarks
@@ -131,3 +138,4 @@ jobs:
             qualification/cavity/run/manifest.json
             qualification/cavity/run/diagnostics.csv
             qualification/benchmarks/
+            cavity-time.txt

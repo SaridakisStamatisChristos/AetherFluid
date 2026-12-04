@@ -4,238 +4,270 @@
     "title": "Repository and dependency baseline",
     "status": "PARTIAL",
     "scope": "initial",
-    "evidence_revision": "3e042a842dcbd59bce4e23cce8f2cc91001ddb47",
-    "evidence": "Earlier scoped Ubuntu run 47368860347: 42 passing tests; not a complete or current-head gate. See qualification-status.md."
+    "evidence_revision": "8463ae473304ea2f3c231935f6ccd10b54d193e0",
+    "evidence": "Four platform hash locks, real wheelhouse and prior installed native matrix; final locked matrix required.",
+    "verification_note": "Candidate implementation and historical observations; exact final revision not yet certified."
   },
   {
     "id": "A2",
     "title": "Typed projects, units and schema",
     "status": "PARTIAL",
     "scope": "initial",
-    "evidence_revision": "3e042a842dcbd59bce4e23cce8f2cc91001ddb47",
-    "evidence": "Earlier scoped Ubuntu run 47368860347: 42 passing tests; not a complete or current-head gate. See qualification-status.md."
+    "evidence_revision": "8463ae473304ea2f3c231935f6ccd10b54d193e0",
+    "evidence": "Schema/example/adversarial tests; exact final matrix pending.",
+    "verification_note": "Candidate implementation and historical observations; exact final revision not yet certified."
   },
   {
     "id": "A3",
     "title": "MAC grid and discrete operator foundation",
     "status": "PARTIAL",
     "scope": "initial",
-    "evidence_revision": "3e042a842dcbd59bce4e23cce8f2cc91001ddb47",
-    "evidence": "Earlier scoped Ubuntu run 47368860347: 42 passing tests; not a complete or current-head gate. See qualification-status.md."
+    "evidence_revision": "8463ae473304ea2f3c231935f6ccd10b54d193e0",
+    "evidence": "Rectangular MAC operators and independent discrete assembly tests.",
+    "verification_note": "Candidate implementation and historical observations; exact final revision not yet certified."
   },
   {
     "id": "A4",
     "title": "Runtime, storage and resource admission",
     "status": "PARTIAL",
     "scope": "initial",
-    "evidence_revision": "3e042a842dcbd59bce4e23cce8f2cc91001ddb47",
-    "evidence": "Earlier scoped Ubuntu run 47368860347: 42 passing tests; not a complete or current-head gate. See qualification-status.md."
+    "evidence_revision": "8463ae473304ea2f3c231935f6ccd10b54d193e0",
+    "evidence": "Immutable snapshots, frame callbacks, checkpoint and storage adversarial tests.",
+    "verification_note": "Candidate implementation and historical observations; exact final revision not yet certified."
   },
   {
     "id": "A5",
     "title": "SDK/CLI vertical slice",
     "status": "PARTIAL",
     "scope": "initial",
-    "evidence_revision": "3e042a842dcbd59bce4e23cce8f2cc91001ddb47",
-    "evidence": "Earlier scoped Ubuntu run 47368860347: 42 passing tests; not a complete or current-head gate. See qualification-status.md."
+    "evidence_revision": "8463ae473304ea2f3c231935f6ccd10b54d193e0",
+    "evidence": "Outside-checkout CLI/SDK smoke and Greek path.",
+    "verification_note": "Candidate implementation and historical observations; exact final revision not yet certified."
   },
   {
     "id": "B1",
     "title": "Explicit finite-volume diffusion",
     "status": "PARTIAL",
     "scope": "initial",
-    "evidence_revision": "3e042a842dcbd59bce4e23cce8f2cc91001ddb47",
-    "evidence": "Earlier scoped Ubuntu run 47368860347: 42 passing tests; not a complete or current-head gate. See qualification-status.md."
+    "evidence_revision": "8463ae473304ea2f3c231935f6ccd10b54d193e0",
+    "evidence": "Fourier convergence, diffusion conservation and positivity tests.",
+    "verification_note": "Candidate implementation and historical observations; exact final revision not yet certified."
   },
   {
     "id": "B2",
     "title": "Prescribed-velocity conservative advection",
     "status": "PARTIAL",
     "scope": "initial",
-    "evidence_revision": "3e042a842dcbd59bce4e23cce8f2cc91001ddb47",
-    "evidence": "Earlier scoped Ubuntu run 47368860347: 42 passing tests; not a complete or current-head gate. See qualification-status.md."
+    "evidence_revision": "8463ae473304ea2f3c231935f6ccd10b54d193e0",
+    "evidence": "Signed advection, constant preservation and conservative donor tests.",
+    "verification_note": "Candidate implementation and historical observations; exact final revision not yet certified."
   },
   {
     "id": "B3",
     "title": "Coupled advection–diffusion and sources",
     "status": "PARTIAL",
     "scope": "initial",
-    "evidence_revision": "3e042a842dcbd59bce4e23cce8f2cc91001ddb47",
-    "evidence": "Earlier scoped Ubuntu run 47368860347: 42 passing tests; not a complete or current-head gate. See qualification-status.md."
+    "evidence_revision": "8463ae473304ea2f3c231935f6ccd10b54d193e0",
+    "evidence": "Independent phase/amplitude, signed source and coupled stability tests.",
+    "verification_note": "Candidate implementation and historical observations; exact final revision not yet certified."
   },
   {
     "id": "B4",
     "title": "Timestep controller and solver diagnostics",
     "status": "PARTIAL",
     "scope": "initial",
-    "evidence_revision": "3e042a842dcbd59bce4e23cce8f2cc91001ddb47",
-    "evidence": "Earlier scoped Ubuntu run 47368860347: 42 passing tests; not a complete or current-head gate. See qualification-status.md."
+    "evidence_revision": "8463ae473304ea2f3c231935f6ccd10b54d193e0",
+    "evidence": "Local bound, fixed rejection and event split; explicit governing constraint log added.",
+    "verification_note": "Candidate implementation and historical observations; exact final revision not yet certified."
   },
   {
     "id": "B5",
     "title": "Scalar experiment suite and independent reference",
     "status": "PARTIAL",
     "scope": "initial",
-    "evidence_revision": "3e042a842dcbd59bce4e23cce8f2cc91001ddb47",
-    "evidence": "Earlier scoped Ubuntu run 47368860347: 42 passing tests; not a complete or current-head gate. See qualification-status.md."
+    "evidence_revision": "8463ae473304ea2f3c231935f6ccd10b54d193e0",
+    "evidence": "Five scalar cases covered by independent replay and diagnostic reconstruction; separate CLI replay remains to be reviewed.",
+    "verification_note": "Candidate implementation and historical observations; exact final revision not yet certified."
   },
   {
     "id": "C1",
     "title": "Pressure Poisson and projection",
     "status": "PARTIAL",
     "scope": "initial",
-    "evidence_revision": "3e042a842dcbd59bce4e23cce8f2cc91001ddb47",
-    "evidence": "Earlier scoped Ubuntu run 47368860347: 42 passing tests; not a complete or current-head gate. See qualification-status.md."
+    "evidence_revision": "8463ae473304ea2f3c231935f6ccd10b54d193e0",
+    "evidence": "Manufactured projection, gauge, residual and divergence tests.",
+    "verification_note": "Candidate implementation and historical observations; exact final revision not yet certified."
   },
   {
     "id": "C2",
     "title": "Momentum flux and viscosity",
     "status": "PARTIAL",
     "scope": "initial",
-    "evidence_revision": "3e042a842dcbd59bce4e23cce8f2cc91001ddb47",
-    "evidence": "Earlier scoped Ubuntu run 47368860347: 42 passing tests; not a complete or current-head gate. See qualification-status.md."
+    "evidence_revision": "8463ae473304ea2f3c231935f6ccd10b54d193e0",
+    "evidence": "100-step uniform flow, shear and conservative momentum tests.",
+    "verification_note": "Candidate implementation and historical observations; exact final revision not yet certified."
   },
   {
     "id": "C3",
     "title": "End-to-end flow stepping and passive scalar coupling",
     "status": "PARTIAL",
     "scope": "initial",
-    "evidence_revision": "3e042a842dcbd59bce4e23cce8f2cc91001ddb47",
-    "evidence": "Earlier scoped Ubuntu run 47368860347: 42 passing tests; not a complete or current-head gate. See qualification-status.md."
+    "evidence_revision": "8463ae473304ea2f3c231935f6ccd10b54d193e0",
+    "evidence": "100 periodic and closed accepted steps and passive dye invariants.",
+    "verification_note": "Candidate implementation and historical observations; exact final revision not yet certified."
   },
   {
     "id": "C4",
     "title": "Wall channels, cavity and flow configuration",
     "status": "PARTIAL",
     "scope": "initial",
-    "evidence_revision": "3e042a842dcbd59bce4e23cce8f2cc91001ddb47",
-    "evidence": "Earlier scoped Ubuntu run 47368860347: 42 passing tests; not a complete or current-head gate. See qualification-status.md."
+    "evidence_revision": "8463ae473304ea2f3c231935f6ccd10b54d193e0",
+    "evidence": "Channel/cavity numerical tests; independent boundary trace acceptance review open.",
+    "verification_note": "Candidate implementation and historical observations; exact final revision not yet certified."
   },
   {
     "id": "C5",
     "title": "Vortex experiments and physical diagnostics",
     "status": "PARTIAL",
     "scope": "initial",
-    "evidence_revision": "3e042a842dcbd59bce4e23cce8f2cc91001ddb47",
-    "evidence": "Earlier scoped Ubuntu run 47368860347: 42 passing tests; not a complete or current-head gate. See qualification-status.md."
+    "evidence_revision": "8463ae473304ea2f3c231935f6ccd10b54d193e0",
+    "evidence": "Taylor–Green comparison and vortex diagnostics.",
+    "verification_note": "Candidate implementation and historical observations; exact final revision not yet certified."
   },
   {
     "id": "D1",
     "title": "Analytic reference and manufactured fields",
     "status": "PARTIAL",
     "scope": "initial",
-    "evidence_revision": "3e042a842dcbd59bce4e23cce8f2cc91001ddb47",
-    "evidence": "Earlier scoped Ubuntu run 47368860347: 42 passing tests; not a complete or current-head gate. See qualification-status.md."
+    "evidence_revision": "8463ae473304ea2f3c231935f6ccd10b54d193e0",
+    "evidence": "Analytic Fourier, independent discrete operators and projection fixture.",
+    "verification_note": "Candidate implementation and historical observations; exact final revision not yet certified."
   },
   {
     "id": "D2",
     "title": "Convergence and conservation reports",
     "status": "PARTIAL",
     "scope": "initial",
-    "evidence_revision": "3e042a842dcbd59bce4e23cce8f2cc91001ddb47",
-    "evidence": "Earlier scoped Ubuntu run 47368860347: 42 passing tests; not a complete or current-head gate. See qualification-status.md."
+    "evidence_revision": "8463ae473304ea2f3c231935f6ccd10b54d193e0",
+    "evidence": "Spatial and temporal refinement plus independent conservation reconstruction.",
+    "verification_note": "Candidate implementation and historical observations; exact final revision not yet certified."
   },
   {
     "id": "D3",
     "title": "Published cavity benchmark",
-    "status": "UNVERIFIED",
+    "status": "PARTIAL",
     "scope": "initial",
-    "evidence": "Full acceptance still requires executed scientific/native qualification evidence."
+    "evidence": "Prior actual full 128² Re100 cavity pass: RMS u=0.0023104331924588685, v=0.0035602054065107295; final-head rerun and reference rights review open.",
+    "evidence_revision": "8463ae473304ea2f3c231935f6ccd10b54d193e0",
+    "verification_note": "Candidate implementation and historical observations; exact final revision not yet certified."
   },
   {
     "id": "D4",
     "title": "Full experiment catalogue and parameter sweeps",
     "status": "PARTIAL",
     "scope": "initial",
-    "evidence_revision": "3e042a842dcbd59bce4e23cce8f2cc91001ddb47",
-    "evidence": "Earlier scoped Ubuntu run 47368860347: 42 passing tests; not a complete or current-head gate. See qualification-status.md."
+    "evidence_revision": "8463ae473304ea2f3c231935f6ccd10b54d193e0",
+    "evidence": "All 12 deterministic replays, three viscosity cases, persistent sweep ledger.",
+    "verification_note": "Candidate implementation and historical observations; exact final revision not yet certified."
   },
   {
     "id": "D5",
     "title": "Reliability, adversarial science and workload harness",
     "status": "PARTIAL",
     "scope": "initial",
-    "evidence_revision": "3e042a842dcbd59bce4e23cce8f2cc91001ddb47",
-    "evidence": "Earlier scoped Ubuntu run 47368860347: 42 passing tests; not a complete or current-head gate. See qualification-status.md."
+    "evidence_revision": "8463ae473304ea2f3c231935f6ccd10b54d193e0",
+    "evidence": "Flux sign mutant, adversarial tests and W1/W2/W6 measurements; W3/W4/W5 new evidence pending.",
+    "verification_note": "Candidate implementation and historical observations; exact final revision not yet certified."
   },
   {
     "id": "E1",
     "title": "Workspace, editor and persistence",
     "status": "PARTIAL",
     "scope": "initial",
-    "evidence_revision": "3e042a842dcbd59bce4e23cce8f2cc91001ddb47",
-    "evidence": "Earlier scoped Ubuntu run 47368860347: 42 passing tests; not a complete or current-head gate. See qualification-status.md."
+    "evidence_revision": "8463ae473304ea2f3c231935f6ccd10b54d193e0",
+    "evidence": "12 editable presets, save/reload and undo/redo tests.",
+    "verification_note": "Candidate implementation and historical observations; exact final revision not yet certified."
   },
   {
     "id": "E2",
     "title": "Run controller and synchronized timeline",
     "status": "PARTIAL",
     "scope": "initial",
-    "evidence_revision": "3e042a842dcbd59bce4e23cce8f2cc91001ddb47",
-    "evidence": "Earlier scoped Ubuntu run 47368860347: 42 passing tests; not a complete or current-head gate. See qualification-status.md."
+    "evidence_revision": "8463ae473304ea2f3c231935f6ccd10b54d193e0",
+    "evidence": "Bounded live frame slot, real worker pause/resume/cancel test.",
+    "verification_note": "Candidate implementation and historical observations; exact final revision not yet certified."
   },
   {
     "id": "E3",
     "title": "Field rendering, vectors and contours",
     "status": "PARTIAL",
     "scope": "initial",
-    "evidence_revision": "3e042a842dcbd59bce4e23cce8f2cc91001ddb47",
-    "evidence": "Earlier scoped Ubuntu run 47368860347: 42 passing tests; not a complete or current-head gate. See qualification-status.md."
+    "evidence_revision": "8463ae473304ea2f3c231935f6ccd10b54d193e0",
+    "evidence": "Stored-field renderer, overlays, stable scaling, cached artists and PNG/SVG checks.",
+    "verification_note": "Candidate implementation and historical observations; exact final revision not yet certified."
   },
   {
     "id": "E4",
     "title": "Streamlines, pathlines and comparison dashboards",
     "status": "PARTIAL",
     "scope": "initial",
-    "evidence_revision": "3e042a842dcbd59bce4e23cce8f2cc91001ddb47",
-    "evidence": "Earlier scoped Ubuntu run 47368860347: 42 passing tests; not a complete or current-head gate. See qualification-status.md."
+    "evidence_revision": "8463ae473304ea2f3c231935f6ccd10b54d193e0",
+    "evidence": "Trajectory tests and common physical-time comparison; full independent rotation fixture and review open.",
+    "verification_note": "Candidate implementation and historical observations; exact final revision not yet certified."
   },
   {
     "id": "E5",
     "title": "UX refinement, accessibility and offline studio smoke",
     "status": "PARTIAL",
     "scope": "initial",
-    "evidence_revision": "3e042a842dcbd59bce4e23cce8f2cc91001ddb47",
-    "evidence": "Earlier scoped Ubuntu run 47368860347: 42 passing tests; not a complete or current-head gate. See qualification-status.md."
+    "evidence_revision": "8463ae473304ea2f3c231935f6ccd10b54d193e0",
+    "evidence": "Baseline screenshots visually inspected, layout repaired; final three-case screenshots and review pending.",
+    "verification_note": "Candidate implementation and historical observations; exact final revision not yet certified."
   },
   {
     "id": "F1",
     "title": "Publication-grade PNG/SVG",
     "status": "PARTIAL",
     "scope": "initial",
-    "evidence_revision": "3e042a842dcbd59bce4e23cce8f2cc91001ddb47",
-    "evidence": "Earlier scoped Ubuntu run 47368860347: 42 passing tests; not a complete or current-head gate. See qualification-status.md."
+    "evidence_revision": "8463ae473304ea2f3c231935f6ccd10b54d193e0",
+    "evidence": "Actual PNG and hybrid SVG checks; semantic visual review remains open.",
+    "verification_note": "Candidate implementation and historical observations; exact final revision not yet certified."
   },
   {
     "id": "F2",
     "title": "Timeline and actual MP4 encoding",
     "status": "PARTIAL",
     "scope": "initial",
-    "evidence_revision": "3e042a842dcbd59bce4e23cce8f2cc91001ddb47",
-    "evidence": "Earlier scoped Ubuntu run 47368860347: 42 passing tests; not a complete or current-head gate. See qualification-status.md."
+    "evidence_revision": "8463ae473304ea2f3c231935f6ccd10b54d193e0",
+    "evidence": "Prior actual 90-frame 1080p export plus decoded 640x360 samples; new full-resolution sample comparison and demo pending.",
+    "verification_note": "Candidate implementation and historical observations; exact final revision not yet certified."
   },
   {
     "id": "F3",
     "title": "Scientific exchange, SDK and CLI closure",
     "status": "PARTIAL",
     "scope": "initial",
-    "evidence_revision": "3e042a842dcbd59bce4e23cce8f2cc91001ddb47",
-    "evidence": "Earlier scoped Ubuntu run 47368860347: 42 passing tests; not a complete or current-head gate. See qualification-status.md."
+    "evidence_revision": "8463ae473304ea2f3c231935f6ccd10b54d193e0",
+    "evidence": "Exact scientific bundle roundtrip and independent mass/divergence tests; probe CSV and CLI added.",
+    "verification_note": "Candidate implementation and historical observations; exact final revision not yet certified."
   },
   {
     "id": "F4",
     "title": "Installation, distribution and documentation",
     "status": "PARTIAL",
     "scope": "initial",
-    "evidence_revision": "3e042a842dcbd59bce4e23cce8f2cc91001ddb47",
-    "evidence": "Earlier scoped Ubuntu run 47368860347: 42 passing tests; not a complete or current-head gate. See qualification-status.md."
+    "evidence_revision": "8463ae473304ea2f3c231935f6ccd10b54d193e0",
+    "evidence": "Prior native installation and Linux namespace isolation passed; new platform hash locks and exact-head native matrix pending; upstream redistribution review not certified.",
+    "verification_note": "Candidate implementation and historical observations; exact final revision not yet certified."
   },
   {
     "id": "F5",
     "title": "Release integration and evidence closure",
     "status": "UNVERIFIED",
     "scope": "initial",
-    "evidence": "Full acceptance still requires executed scientific/native qualification evidence."
+    "evidence": "Prior green native matrix and scoped passes retained; exact final matrix, remaining acceptance evidence and license review not yet complete.",
+    "evidence_revision": "8463ae473304ea2f3c231935f6ccd10b54d193e0",
+    "verification_note": "Candidate implementation and historical observations; exact final revision not yet certified."
   },
   {
     "id": "G1",

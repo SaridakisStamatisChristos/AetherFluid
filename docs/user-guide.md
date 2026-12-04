@@ -9,3 +9,13 @@ The SDK/CLI are headless. Every run directory contains the project, a manifest w
 MP4 encoding uses local FFmpeg with libx264 and verifies dimensions, rational frame rate, duration and decoded frame count using ffprobe. The timeline dialog permits trim, speed, hold and caption changes; a frame mapping sidecar identifies the actual stored source time. SVG embeds a raster heatmap with vector axes/text/overlays. Do not equate smooth rendering with higher-order numerical accuracy.
 
 Read the master handoff for governing equations, signs, error definitions, reference case criteria, scope limits and the G–L expansion plan. Initial qualification is incomplete; do not use this product for safety-critical engineering.
+
+## Probe history and sweep provenance
+
+Click the field to inspect a physical point and plot its stored-time history. Export the same probe headlessly with:
+
+```bash
+python -m aetherfluid probe run --field dye --x 0.2 --y 0.3 --output probe.csv --json
+```
+
+CSV records units, requested and sampled locations, time and the nearest-cell method. Face fields are averaged to cells. Each sweep writes a durable sweep.json with input hashes, member statuses and completed run identifiers. Step logs retain requested and effective timestep and the governing constraint. Video export reports encoded-frame progress and supports cancellation before publishing the verified film. The release qualification workflow produces actual native screenshots, a 1080p film and measured desktop/encoding artifacts, with exact-revision hash inventories.
