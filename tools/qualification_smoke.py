@@ -44,7 +44,7 @@ def main():
         from PySide6.QtWidgets import QApplication
         from aetherfluid.studio import create_window
         app=QApplication.instance() or QApplication([])
-        window=create_window();window.attach(result)
+        window=create_window();window.set_project(result.project);window.attach(result)
         for width,height in ((1280,720),(1920,1080)):
             window.resize(width,height);window.show();app.processEvents();window.canvas.draw()
             shot=out/f"studio-{width}x{height}.png"

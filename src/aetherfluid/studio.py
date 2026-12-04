@@ -12,7 +12,7 @@ from .experiments import NAMES
 from .comparison import aligned_diagnostics
 from .errors import FluidError,CapabilityError,Cancelled,ValidationError
 from .storage import strict_json,write_json
-from .viz import View,scene,probe,range_for
+from .viz import View,scene,probe,range_for,refresh_scene
 from .exports import export,Timeline
 
 def launch(path=None):
@@ -75,7 +75,7 @@ def create_window(path=None):
             super().__init__();self.resize(1440,900);self.setWindowTitle("AetherFluid | Scientific laboratory")
             self.project_path=None;self.result=None;self.worker=None;self.export_worker=None
             self.run_dir=Path.home()/".aetherfluid"/"runs";self.run_dir.mkdir(parents=True,exist_ok=True)
-            self.range_cache={};self.play_started=None;self.play_origin=0.;self.histories=[];self.live=False;self.follow_live=True
+            self.range_cache={};self.play_started=None;self.play_origin=0.;self.histories=[];self.live=False;self.follow_live=True;self._render_key=None;self._artists=[];self._background=None;self._diag_rows=[]
             self.setDockOptions(QMainWindow.DockOption.AllowTabbedDocks|QMainWindow.DockOption.AllowNestedDocks)
             self.build()
             self.set_project(load_project(path) if path else experiment("vortex-dye"),Path(path) if path else None)
@@ -103,14 +103,16 @@ def create_window(path=None):
             l.addWidget(QLabel("REFERENCE EXPERIMENTS"))
             self.catalog=QListWidget();self.catalog.addItems(NAMES);self.catalog.itemDoubleClicked.connect(lambda item:self.choose_case(item.text()));l.addWidget(self.catalog)
             l.addWidget(QLabel("RUN HISTORY"));self.history=QListWidget();self.history.itemDoubleClicked.connect(self.select_history);l.addWidget(self.history)
-            self.dock("Experiments",left,Qt.DockWidgetArea.LeftDockWidgetArea)
+            self.catalog.setAccessibleName("Reference experiment catalogue");self.history.setAccessibleName("Stored run history")
+            left_dock=self.dock("Experiments",left,Qt.DockWidgetArea.LeftDockWidgetArea)
             right=QWidget();rr=QVBoxLayout(right);rr.addWidget(QLabel("PROJECT DRAFT · SI units"))
             self.editor=QPlainTextEdit();self.editor.setMinimumWidth(290);self.editor.textChanged.connect(self.draft_changed);rr.addWidget(self.editor)
             row=QHBoxLayout();undo=QPushButton("Undo");redo=QPushButton("Redo");undo.clicked.connect(self.editor.undo);redo.clicked.connect(self.editor.redo);row.addWidget(undo);row.addWidget(redo);rr.addLayout(row)
             form=QFormLayout();self.viscosity=QDoubleSpinBox();self.viscosity.setDecimals(8);self.viscosity.setRange(0,100);self.viscosity.setSingleStep(.001)
             apply=QPushButton("Set ν");apply.clicked.connect(self.apply_nu);form.addRow("ν [m²/s]",self.viscosity);form.addRow(apply);rr.addLayout(form)
             self.validation=QLabel();self.validation.setWordWrap(True);rr.addWidget(self.validation)
-            self.dock("Project inspector",right,Qt.DockWidgetArea.RightDockWidgetArea)
+            self.editor.setAccessibleName("Editable project JSON in SI units")
+            right_dock=self.dock("Project inspector",right,Qt.DockWidgetArea.RightDockWidgetArea)
             central=QWidget();cv=QVBoxLayout(central)
             control=QHBoxLayout();self.field=QComboBox();self.palette=QComboBox();self.palette.addItems(["viridis","cividis","diverging"])
             self.range_mode=QComboBox();self.range_mode.addItems(["global","frame","fixed"])
@@ -128,6 +130,8 @@ def create_window(path=None):
             self.figure=Figure(layout="constrained");self.canvas=FigureCanvasQTAgg(self.figure);self.nav=NavigationToolbar2QT(self.canvas,self)
             cv.addWidget(self.nav);cv.addWidget(self.canvas,1)
             self.canvas.mpl_connect("button_press_event",self.on_probe)
+            self.canvas.mpl_connect("draw_event",self.capture_background)
+            self.canvas.mpl_connect("resize_event",lambda _:setattr(self,"_background",None))
             self.probe_label=QLabel("Click field to inspect a cell.");cv.addWidget(self.probe_label)
             self.setCentralWidget(central)
             for w in (self.field,self.palette,self.range_mode):w.currentIndexChanged.connect(self.render)
@@ -135,7 +139,7 @@ def create_window(path=None):
             for w in (self.lo,self.hi):w.valueChanged.connect(self.render)
             bottom=QWidget();bv=QVBoxLayout(bottom)
             line=QHBoxLayout();self.play=QPushButton("Play");self.play.clicked.connect(self.toggle_play);line.addWidget(self.play)
-            self.seek=QSlider(Qt.Orientation.Horizontal);self.seek.setRange(0,0);self.seek.valueChanged.connect(self.render);line.addWidget(self.seek,1)
+            self.seek=QSlider(Qt.Orientation.Horizontal);self.seek.setAccessibleName("Physical time frame");self.seek.setRange(0,0);self.seek.valueChanged.connect(self.render);line.addWidget(self.seek,1)
             self.time_label=QLabel("t = —");line.addWidget(self.time_label);bv.addLayout(line)
             self.progress=QProgressBar();self.progress.setRange(0,1000);self.progress.setFormat("Solver %p%");bv.addWidget(self.progress)
             self.tabs=QTabWidget();self.summary=QPlainTextEdit();self.summary.setReadOnly(True);self.tabs.addTab(self.summary,"Diagnostics")
@@ -148,7 +152,10 @@ def create_window(path=None):
             self.compare_figure=Figure(figsize=(8,2),layout="constrained");self.compare_canvas=FigureCanvasQTAgg(self.compare_figure);cl.addWidget(self.compare_canvas)
             self.tabs.addTab(comparison,"Compare runs");self.baseline.currentIndexChanged.connect(self.plot_comparison);self.compare_metric.currentIndexChanged.connect(self.plot_comparison)
             bv.addWidget(self.tabs)
-            db=self.dock("Timeline and diagnostics",bottom,Qt.DockWidgetArea.BottomDockWidgetArea);self.resizeDocks([db],[220],Qt.Orientation.Vertical)
+            db=self.dock("Timeline and diagnostics",bottom,Qt.DockWidgetArea.BottomDockWidgetArea);self.resizeDocks([db],[170],Qt.Orientation.Vertical)
+            self.resizeDocks([left_dock,right_dock],[182,300],Qt.Orientation.Horizontal)
+            self.range_mode.currentTextChanged.connect(lambda mode:(self.lo.setEnabled(mode=="fixed"),self.hi.setEnabled(mode=="fixed")))
+            self.lo.setEnabled(False);self.hi.setEnabled(False)
             self.statusBar().showMessage("Local CPU · no network")
 
         def draft(self):return Project.from_dict(strict_json(self.editor.toPlainText()))
@@ -229,7 +236,7 @@ def create_window(path=None):
             self.summary.setPlainText(json.dumps(dict(p.diagnostics),indent=2))
         def show_live_frame(self,result):
             first=self.result is None or self.result.manifest['run_id']!=result.manifest['run_id']
-            self.result=result;self.range_cache.clear()
+            self.result=result;self.range_cache.clear();self._diag_rows=[]
             if first:
                 self.field.blockSignals(True);self.field.clear();self.field.addItems(list(result.manifest['frames'][0]['fields']))
                 self.field.setCurrentText(result.project.to_dict()['view']['field']);self.field.blockSignals(False)
@@ -242,7 +249,9 @@ def create_window(path=None):
             if error:self.statusBar().showMessage(f"{type(error).__name__}: {error}");self.summary.appendPlainText(str(error))
             else:self.progress.setValue(1000);self.statusBar().showMessage("Completed")
         def attach(self,result):
-            self.result=result;self.range_cache.clear()
+            self.result=result;self.range_cache.clear();self._diag_rows=[]
+            with (result.path/"diagnostics.csv").open(newline="",encoding="utf-8") as f:self._diag_rows=list(csv.DictReader(f))[:len(result.times)]
+            if not self.live:self.progress.setValue(1000 if result.status=="completed" else int(1000*result.times[-1]/result.project.to_dict()["run"]["duration_s"]))
             if result.path not in self.histories:
                 self.histories.append(result.path);label=f"{result.project.to_dict()['title']} · {result.status} · {result.manifest['run_id'][:8]}";self.history.addItem(label);self.baseline.addItem(label,str(result.path))
             self.field.blockSignals(True);self.field.clear();self.field.addItems(list(result.manifest["frames"][0]["fields"]))
@@ -255,6 +264,7 @@ def create_window(path=None):
                 self.reference.setPlainText(json.dumps(compare(result,result.project.to_dict()["id"]),indent=2))
             except (FluidError,KeyError,ValueError) as e:self.reference.setPlainText(str(e))
             self.plot_diagnostics();self.plot_comparison()
+            self.statusBar().showMessage(f"Viewing {result.status} run {result.manifest['run_id'][:8]} · immutable snapshot")
         def select_history(self,item):
             try:
                 self.follow_live=False;self.attach(open_run(self.histories[self.history.row(item)]))
@@ -268,6 +278,10 @@ def create_window(path=None):
         def view(self):
             return View(self.field.currentText(),self.palette.currentText(),self.range_mode.currentText(),
                         (self.lo.value(),self.hi.value()),self.vector.isChecked(),self.contour.isChecked(),self.stream.isChecked(),pathlines=self.pathlines.isChecked(),particles=self.particles.isChecked())
+        def capture_background(self,event):
+            if not self._artists:return
+            self._background=self.canvas.copy_from_bbox(self.figure.bbox)
+            for artist in self._artists:artist.axes.draw_artist(artist)
         def render(self,*_):
             if not self.result or not self.field.currentText():return
             try:
@@ -280,8 +294,26 @@ def create_window(path=None):
                 if v.range_mode=="global":
                     if key not in self.range_cache:self.range_cache[key]=range_for(self.result,v)
                     limits=self.range_cache[key]
-                _,self.axes=scene(self.result,i,v,limits,self.figure);self.canvas.draw_idle()
+                identity=(self.result.manifest["run_id"],self.result.manifest["frames_sha256"],v,limits)
+                fast=not(v.contours or v.streamlines or v.pathlines or v.particles or v.range_mode=="frame")
+                if fast and self._render_key==identity and self._artists:
+                    refresh_scene(self.result,i,v,self.axes)
+                    if self._background is not None:
+                        self.canvas.restore_region(self._background)
+                        for artist in self._artists:artist.axes.draw_artist(artist)
+                        self.canvas.blit(self.figure.bbox)
+                    else:self.canvas.draw_idle()
+                else:
+                    self._artists=[];self._background=None;self._render_key=identity
+                    _,self.axes=scene(self.result,i,v,limits,self.figure)
+                    if fast:
+                        self._artists=refresh_scene(self.result,i,v,self.axes)
+                        for artist in self._artists:artist.set_animated(True)
+                    self.canvas.draw_idle()
                 self.time_label.setText(f"t = {self.result.times[i]:.6g} s")
+                if self._diag_rows and i<len(self._diag_rows):
+                    row=self._diag_rows[i];keys=("time_s","step","energy","enstrophy","max_speed","divergence_linf","wall_flux")
+                    self.summary.setPlainText("\n".join(f"{key}: {row[key]}" for key in (*keys,*[k for k in row if k.endswith(('.mass','.cumulative_balance_error'))]) if key in row))
             except (FluidError,ValueError,KeyError) as e:self.statusBar().showMessage(str(e))
         def on_probe(self,event):
             if not self.result or event.inaxes is not getattr(self,"axes",None) or event.xdata is None:return

@@ -54,18 +54,23 @@ def scene(result,index,view,limits=None,figure=None):
     cmap={"viridis":"viridis","cividis":"cividis","diverging":"RdBu_r"}[view.palette]
     img=ax.imshow(a,extent=(0,g.lx_m,0,g.ly_m),origin="lower",interpolation="nearest",
                   cmap=cmap,norm=Normalize(lo,hi),aspect="equal")
-    figbar=figure.colorbar(img,ax=ax,shrink=.82);figbar.set_label(f"{view.field} [{unit}]")
+    # Anchor the color scale to the data box, not the far edge of a wide canvas.
+    ax.set_anchor("C")
+    cax=ax.inset_axes([1.055,.10,.045,.80]);figbar=figure.colorbar(img,cax=cax)
+    figbar.set_label(f"{view.field} [{unit}]",fontsize=9);figbar.ax.tick_params(labelsize=8)
+    ax._af_image=img;ax._af_quiver=None
     x=(np.arange(g.nx)+.5)*g.dx;y=(np.arange(g.ny)+.5)*g.dy
     if view.vectors or view.streamlines:
         u,v=cell_velocity(frame(result,index,"u").data,frame(result,index,"v").data)
         stride=max(1,max(g.nx,g.ny)//24)
         if view.vectors:
-            speed=float(np.max(np.hypot(u,v)))
+            speed=float(result.manifest.get("field_ranges",{}).get("speed",[0.,float(np.max(np.hypot(u,v)))])[1])
             if speed>0:
                 scale=speed/(.06*min(g.lx_m,g.ly_m))
                 q=ax.quiver(x[::stride],y[::stride],u[::stride,::stride],v[::stride,::stride],
                             color="white",angles="xy",scale_units="xy",scale=scale,width=.003)
-                ax.quiverkey(q,.9,1.025,speed,f"{speed:.3g} m/s",coordinates="axes",labelpos="W")
+                ax._af_quiver=q;ax._af_stride=stride
+                ax.quiverkey(q,.92,1.01,speed,f"{speed:.3g} m/s",coordinates="axes",labelpos="W",fontproperties={"size":8})
         if view.streamlines and np.any(u*u+v*v>0):
             ax.streamplot(x,y,u,v,color="white",density=.8,linewidth=.7,arrowsize=.7)
     if view.pathlines or view.particles:
@@ -92,11 +97,22 @@ def scene(result,index,view,limits=None,figure=None):
     if view.contours and float(np.ptp(a))>0:
         ax.contour(x,y,a,levels=8,colors="black",linewidths=.5,alpha=.65)
     ax.set(xlabel="x [m]",ylabel="y [m]",xlim=(0,g.lx_m),ylim=(0,g.ly_m),
-           title=f"{view.field}  ·  t = {t:.6g} s")
-    figure.suptitle(d["title"],fontsize=16,fontweight="semibold")
-    ax.text(.01,-.16,f"{d['model']} | CPU float64 | {g.nx} × {g.ny}\n{view.caption}",
-            transform=ax.transAxes,fontsize=8,va="top")
+           title=scene_title(view,t,g))
+    ax.title.set_fontsize(10);ax.tick_params(labelsize=9)
+    ax.xaxis.label.set_size(10);ax.yaxis.label.set_size(10)
+    figure.suptitle(d["title"]+("\n"+view.caption if view.caption else ""),fontsize=13,fontweight="semibold")
     return figure,ax
+
+def scene_title(view,t,g):
+    return f"{view.field} · t = {t:.6g} s · {g.nx} × {g.ny} · CPU float64"
+
+def refresh_scene(result,index,view,ax):
+    """Update existing artists for fixed-range field playback (no recomputation of physics)."""
+    a,_,t=cell_field(result,index,view.field);ax._af_image.set_data(a);ax.title.set_text(scene_title(view,t,result.project.grid))
+    if ax._af_quiver is not None:
+        u,v=cell_velocity(frame(result,index,"u").data,frame(result,index,"v").data);stride=ax._af_stride
+        ax._af_quiver.set_UVC(u[::stride,::stride],v[::stride,::stride])
+    return [ax._af_image,ax.title]+([ax._af_quiver] if ax._af_quiver is not None else [])
 
 def sample_velocity(u,v,g,b,xy):
     """Bilinear native-face interpolation; periodic seams wrap, wall traces clamp."""
