@@ -70,9 +70,9 @@ def compare(result,reference):
         phase=kx*x+ky*y+ini["phase_rad"];q=actual-ini["mean"]
         # Orthogonal mode projection, independently resolving signed phase and amplitude.
         z=complex(2*np.mean(q*np.cos(phase)),2*np.mean(q*np.sin(phase)))
-        expected_phase=(kx*vx+ky*vy)*t
-        phase_error=float(abs(np.angle(z*np.exp(-1j*expected_phase))))
-        amp_ref=ini["amplitude"]*np.exp(-k*(kx*kx+ky*ky)*t)
+        expected_phase=(kx*vx+ky*vy)*t+(np.pi if ini["amplitude"]<0 else 0.)
+        phase_error=float(abs(np.angle(z*np.exp(-1j*expected_phase)))) if (kx or ky) and ini["amplitude"] else None
+        amp_ref=abs(ini["amplitude"])*np.exp(-k*(kx*kx+ky*ky)*t)
         return {"reference":reference,"time_s":t,"relative_l2_perturbation":err,"amplitude":abs(z),"reference_amplitude":amp_ref,"phase_error_rad":phase_error}
     if reference in ("taylor-green","vortex-dye","couette","poiseuille"):
         x,y=np.meshgrid(np.arange(g.nx+1)*g.lx_m/g.nx,(np.arange(g.ny)+.5)*g.ly_m/g.ny)
