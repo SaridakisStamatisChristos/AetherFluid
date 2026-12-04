@@ -1,0 +1,124 @@
+"""Editable scientific cases and independent continuum references."""
+import copy
+import math
+from pathlib import Path
+import numpy as np
+from .model import Project
+from .errors import ValidationError
+from .runtime import frame,run
+
+NAMES=("diffusion","closed-dye","translation","advection-diffusion","cellular",
+       "projection","taylor-green","couette","poiseuille","cavity","shear-layer","vortex-dye")
+TITLES=("Periodic Fourier diffusion","Closed dye diffusion","Periodic translation","Advection–diffusion",
+        "Periodic cellular flow","Periodic projection fixture","Taylor–Green vortex","Plane Couette",
+        "Plane Poiseuille","Lid-driven cavity","Periodic shear layer","Vortex dye transport")
+def experiment(name,**parameters):
+    if name not in NAMES: raise ValidationError("unknown experiment "+name)
+    n=parameters.pop("nx",64);ny=parameters.pop("ny",n)
+    duration=parameters.pop("duration_s",.5);sample=parameters.pop("sample_period_s",.05)
+    if parameters: raise ValidationError("unknown experiment parameters")
+    is_flow=name in NAMES[5:]; vortex=name in ("cellular","projection","taylor-green","shear-layer","vortex-dye")
+    L=2*math.pi if vortex else 1.
+    periodic={"kind":"periodic"};wall={"kind":"wall","tangential_speed_m_s":0.}
+    boundary={s:dict(periodic) for s in ("left","right","bottom","top")}
+    if name in ("closed-dye","cavity"): boundary={s:dict(wall) for s in boundary}
+    if name in ("couette","poiseuille"): boundary.update(bottom=dict(wall),top=dict(wall))
+    if name in ("couette","cavity"): boundary["top"]["tangential_speed_m_s"]=1.
+    sb={s:dict(periodic) if b["kind"]=="periodic" else {"kind":"neumann","outward_gradient_per_m":0.} for s,b in boundary.items()}
+    scalar={"id":"dye","unit":"1","diffusivity_m2_s":.02,
+            "initial":{"kind":"fourier_mode","mean":1.,"amplitude":.5,"mode_x":1,"mode_y":0},
+            "boundary":sb,"source":{"kind":"none"}}
+    if name in ("closed-dye","cellular","vortex-dye"):
+        scalar["initial"]={"kind":"gaussian","center_m":[.35*L,.6*L],"sigma_m":.08*L,"periodic":vortex}
+    if name in ("translation","cellular"): scalar["diffusivity_m2_s"]=0.
+    if name=="vortex-dye": scalar["diffusivity_m2_s"]=.005
+    d={"schema_version":"1.0.0","id":name,"title":TITLES[NAMES.index(name)],
+       "model":"incompressible_2d" if is_flow else "scalar_2d",
+       "grid":{"nx":n,"ny":ny,"lx_m":L,"ly_m":L},"boundary":boundary,
+       "scalars":[scalar] if not is_flow or name=="vortex-dye" else [],
+       "solver":{"method":"mac_donor_projection" if is_flow else "scalar_fv",
+                 "timestep":{"mode":"adaptive","max_dt_s":.01,"safety":.5}},
+       "run":{"duration_s":duration,"sample_period_s":sample,"seed":42},
+       "view":{"field":"vorticity" if is_flow else "dye","palette":"diverging" if is_flow else "viridis"}}
+    if is_flow:
+        d["fluid"]={"density_kg_m3":1.,"nu_m2_s":.01 if name=="cavity" else .02}
+        k={"couette":"couette","poiseuille":"poiseuille","cavity":"rest","shear-layer":"shear_layer"}.get(name,"taylor_green")
+        d["initial"]={"kind":k}
+        if name=="poiseuille": d["body_force"]={"kind":"constant","value_m_s2":[.16,0.]}
+    else:
+        d["velocity"]={"kind":"constant","value_m_s":[.5,0.]} if name in ("translation","advection-diffusion") else {"kind":"taylor_green"} if name=="cellular" else {"kind":"zero"}
+    return Project.from_dict(d)
+
+def relative_error(actual,ref,floor=1e-14):
+    return float(np.linalg.norm(actual-ref)/max(np.linalg.norm(ref),floor))
+
+def compare(result,reference):
+    d=result.project.to_dict();g=result.project.grid
+    f=result.manifest["frames"][-1];t=f["time_s"]
+    if reference in ("diffusion","translation","advection-diffusion"):
+        s=d["scalars"][0];ini=s["initial"];k=s["diffusivity_m2_s"]
+        vx,vy=d["velocity"].get("value_m_s",[0.,0.])
+        x,y=np.meshgrid((np.arange(g.nx)+.5)*g.lx_m/g.nx,(np.arange(g.ny)+.5)*g.ly_m/g.ny)
+        kx=2*np.pi*ini["mode_x"]/g.lx_m;ky=2*np.pi*ini["mode_y"]/g.ly_m
+        exact=ini["mean"]+ini["amplitude"]*np.exp(-k*(kx*kx+ky*ky)*t)*np.cos(kx*(x-vx*t)+ky*(y-vy*t)+ini["phase_rad"])
+        actual=frame(result,-1,s["id"]).data
+        err=relative_error(actual-ini["mean"],exact-ini["mean"])
+        return {"reference":reference,"time_s":t,"relative_l2_perturbation":err}
+    if reference in ("taylor-green","vortex-dye","couette","poiseuille"):
+        x,y=np.meshgrid(np.arange(g.nx+1)*g.lx_m/g.nx,(np.arange(g.ny)+.5)*g.ly_m/g.ny)
+        u=frame(result,-1,"u").data;v=frame(result,-1,"v").data
+        if reference in ("taylor-green","vortex-dye"):
+            s=d["initial"];kx=2*np.pi*s["mode_x"]/g.lx_m;ky=2*np.pi*s["mode_y"]/g.ly_m
+            if not np.isclose(kx,ky): raise ValidationError("continuum Taylor–Green reference requires equal wavenumbers")
+            amp=s["amplitude_m_s"]*np.exp(-d["fluid"]["nu_m2_s"]*(kx*kx+ky*ky)*t)
+            xv,yv=np.meshgrid((np.arange(g.nx)+.5)*g.lx_m/g.nx,np.arange(g.ny+1)*g.ly_m/g.ny)
+            ue=amp*np.sin(kx*x)*np.cos(ky*y);ve=-amp*np.cos(kx*xv)*np.sin(ky*yv)
+            return {"reference":reference,"time_s":t,"relative_l2":relative_error(np.r_[u[:,:-1].ravel(),v[:-1,:].ravel()],np.r_[ue[:,:-1].ravel(),ve[:-1,:].ravel()])}
+        if reference=="couette":
+            lo=d["boundary"]["bottom"]["tangential_speed_m_s"];hi=d["boundary"]["top"]["tangential_speed_m_s"]
+            ue=lo+(hi-lo)*y/g.ly_m
+        else: ue=d["body_force"]["value_m_s2"][0]*y*(g.ly_m-y)/(2*d["fluid"]["nu_m2_s"])
+        out={"reference":reference,"time_s":t,"relative_l2":relative_error(u,ue),"vertical_max":float(abs(v).max())}
+        if reference=="poiseuille":
+            exact=d["body_force"]["value_m_s2"][0]*g.ly_m**3/(12*d["fluid"]["nu_m2_s"])
+            q=float(u[:,0].sum()*g.dy);out.update(flow_rate=q,reference_flow_rate=exact,relative_flow_error=abs(q-exact)/max(abs(exact),1e-14))
+        return out
+    # Invariant report only; not an analytic or published benchmark claim.
+    a=frame(result,0,"divergence").data;z=frame(result,-1,"divergence").data
+    return {"reference":reference,"kind":"invariants_only","time_s":t,"initial_divergence":float(abs(a).max()),"final_divergence":float(abs(z).max())}
+
+def sweep(project,parameter,values,*,output,cancel=None):
+    values=list(values)
+    if not values or len(values)>64 or len(set(values))!=len(values): raise ValidationError("1–64 unique sweep values required")
+    projects=[]
+    for val in values:
+        d=project.to_dict();node=d;keys=parameter.split(".")
+        try:
+            for k in keys[:-1]: node=node[k]
+            if type(node[keys[-1]]) not in (int,float): raise KeyError(parameter)
+            node[keys[-1]]=val
+        except (KeyError,TypeError) as e: raise ValidationError("invalid sweep parameter") from e
+        projects.append(Project.from_dict(d))
+    root=Path(output);root.mkdir(parents=True,exist_ok=False)
+    results=[]
+    for i,p in enumerate(projects):
+        if cancel and cancel(): break
+        results.append(run(p,output=root/f"{i:03d}",cancel=cancel))
+    return results
+
+def convergence(name,resolutions=(32,64,128),duration=.2,output="convergence"):
+    from .storage import write_json
+    root=Path(output);root.mkdir(parents=True,exist_ok=False)
+    rows=[]
+    for n in resolutions:
+        p=experiment(name,nx=n,duration_s=duration,sample_period_s=duration)
+        d=p.to_dict()
+        if name=="diffusion": d["solver"]["timestep"]["max_dt_s"]=.15*(1/n)**2/.02
+        result=run(Project.from_dict(d),output=root/str(n))
+        report=compare(result,name);err=report.get("relative_l2",report.get("relative_l2_perturbation"))
+        if err is None: raise ValidationError("no analytic error for this experiment")
+        rows.append({"n":n,"error":err,"time_s":duration})
+    for a,b in zip(rows,rows[1:]):
+        b["order"]=math.log(a["error"]/b["error"])/math.log(b["n"]/a["n"]) if min(a["error"],b["error"])>1e-13 else None
+    write_json(root/"convergence.json",rows)
+    return rows
