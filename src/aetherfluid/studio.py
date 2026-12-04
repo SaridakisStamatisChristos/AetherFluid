@@ -1,5 +1,6 @@
 """Native Qt raster workspace. Numerical work stays in the shared runtime."""
 import json
+import os
 from pathlib import Path
 import tempfile
 import threading
@@ -15,6 +16,15 @@ from .storage import strict_json,write_json
 from .viz import View,scene,probe,range_for,refresh_scene
 from .exports import export,Timeline
 
+def configure_offscreen_fonts():
+    """Use installed Matplotlib fonts for Qt's headless raster platform."""
+    if os.environ.get("QT_QPA_PLATFORM","").split(":")[0]=="offscreen":
+        from matplotlib import get_data_path
+        os.environ.setdefault("QT_QPA_FONTDIR",str(Path(get_data_path())/"fonts"/"ttf"))
+
+# Qt reads its font directory at QApplication construction, not window creation.
+configure_offscreen_fonts()
+
 def launch(path=None):
     try:
         from PySide6.QtWidgets import QApplication
@@ -26,12 +36,24 @@ def launch(path=None):
 
 def create_window(path=None):
     from PySide6.QtCore import QThread,Signal,QTimer,Qt
-    from PySide6.QtGui import QAction,QKeySequence,QCloseEvent
+    from PySide6.QtGui import QAction,QKeySequence,QCloseEvent,QFont,QFontDatabase,QFontMetrics
     from PySide6.QtWidgets import (QMainWindow,QWidget,QDockWidget,QVBoxLayout,QHBoxLayout,QFormLayout,
         QComboBox,QLabel,QPushButton,QPlainTextEdit,QFileDialog,QMessageBox,QSlider,QProgressBar,
-        QToolBar,QListWidget,QCheckBox,QDoubleSpinBox,QTabWidget,QDialog,QDialogButtonBox,QLineEdit)
+        QToolBar,QListWidget,QCheckBox,QDoubleSpinBox,QTabWidget,QDialog,QDialogButtonBox,QLineEdit,QApplication,QSizePolicy)
     from matplotlib.figure import Figure
     from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg,NavigationToolbar2QT
+
+    app=QApplication.instance()
+    if app is not None and app.platformName()=="offscreen":
+        # Windows offscreen may have no usable system font. Register the
+        # dependency's existing font, not a separately downloaded asset.
+        from matplotlib import get_data_path
+        font_path=Path(get_data_path())/"fonts"/"ttf"/"DejaVuSans.ttf"
+        if not QFontMetrics(app.font()).inFont("A") or app.font().family()!="DejaVu Sans":
+            font_id=QFontDatabase.addApplicationFont(str(font_path))
+            families=QFontDatabase.applicationFontFamilies(font_id) if font_id>=0 else []
+            if families:app.setFont(QFont(families[0],10))
+            elif "DejaVu Sans" in QFontDatabase.families():app.setFont(QFont("DejaVu Sans",10))
 
     class RunWorker(QThread):
         settled=Signal(object,object)
@@ -108,7 +130,7 @@ def create_window(path=None):
             self.catalog.setAccessibleName("Reference experiment catalogue");self.history.setAccessibleName("Stored run history")
             left_dock=self.dock("Experiments",left,Qt.DockWidgetArea.LeftDockWidgetArea)
             right=QWidget();rr=QVBoxLayout(right);rr.addWidget(QLabel("PROJECT DRAFT · SI units"))
-            self.editor=QPlainTextEdit();self.editor.setMinimumWidth(290);self.editor.textChanged.connect(self.draft_changed);rr.addWidget(self.editor)
+            self.editor=QPlainTextEdit();self.editor.setMinimumWidth(220);self.editor.textChanged.connect(self.draft_changed);rr.addWidget(self.editor)
             row=QHBoxLayout();undo=QPushButton("Undo");redo=QPushButton("Redo");undo.clicked.connect(self.editor.undo);redo.clicked.connect(self.editor.redo);row.addWidget(undo);row.addWidget(redo);rr.addLayout(row)
             form=QFormLayout();self.viscosity=QDoubleSpinBox();self.viscosity.setDecimals(8);self.viscosity.setRange(0,100);self.viscosity.setSingleStep(.001)
             apply=QPushButton("Set ν");apply.clicked.connect(self.apply_nu);form.addRow("ν [m²/s]",self.viscosity);form.addRow(apply);rr.addLayout(form)
@@ -119,7 +141,14 @@ def create_window(path=None):
             control=QHBoxLayout();self.field=QComboBox();self.palette=QComboBox();self.palette.addItems(["viridis","cividis","diverging"])
             self.range_mode=QComboBox();self.range_mode.addItems(["global","frame","fixed"])
             self.lo=QDoubleSpinBox();self.hi=QDoubleSpinBox()
-            for s in (self.lo,self.hi):s.setRange(-1e9,1e9);s.setDecimals(6)
+            for s in (self.lo,self.hi):
+                s.setRange(-1e9,1e9);s.setDecimals(6);s.setMaximumWidth(110)
+                s.setSizePolicy(QSizePolicy.Policy.Ignored,QSizePolicy.Policy.Fixed)
+                s.setMinimumWidth(85)
+            self.lo.setAccessibleName("Fixed color minimum");self.hi.setAccessibleName("Fixed color maximum")
+            for combo in (self.field,self.palette,self.range_mode):
+                combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+                combo.setMinimumContentsLength(8)
             self.lo.setValue(-1.);self.hi.setValue(1.)
             self.vector=QCheckBox("Vectors");self.contour=QCheckBox("Contours");self.stream=QCheckBox("Streamlines");self.pathlines=QCheckBox("Pathlines");self.particles=QCheckBox("Particles")
             for name,w in (("Field",self.field),("Palette",self.palette),("Range",self.range_mode),("",self.lo),("",self.hi)):
@@ -134,7 +163,8 @@ def create_window(path=None):
             self.canvas.mpl_connect("button_press_event",self.on_probe)
             self.canvas.mpl_connect("draw_event",self.capture_background)
             self.canvas.mpl_connect("resize_event",lambda _:setattr(self,"_background",None))
-            self.probe_label=QLabel("Click field to inspect a cell.");cv.addWidget(self.probe_label)
+            self.probe_label=QLabel("Click field to inspect a cell.");self.probe_label.setWordWrap(True)
+            self.probe_label.setSizePolicy(QSizePolicy.Policy.Ignored,QSizePolicy.Policy.Preferred);cv.addWidget(self.probe_label)
             self.setCentralWidget(central)
             for w in (self.field,self.palette,self.range_mode):w.currentIndexChanged.connect(self.render)
             for w in (self.vector,self.contour,self.stream,self.pathlines,self.particles):w.toggled.connect(self.render)
@@ -148,7 +178,7 @@ def create_window(path=None):
             self.diag_figure=Figure(figsize=(8,2),layout="constrained");self.diag_canvas=FigureCanvasQTAgg(self.diag_figure);self.tabs.addTab(self.diag_canvas,"Energy / mass")
             self.reference=QPlainTextEdit();self.reference.setReadOnly(True);self.tabs.addTab(self.reference,"Reference")
             comparison=QWidget();cl=QVBoxLayout(comparison);buttons=QHBoxLayout()
-            self.baseline=QComboBox();self.baseline.addItem("Select baseline run",None)
+            self.baseline=QComboBox();self.baseline.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon);self.baseline.setMinimumContentsLength(18);self.baseline.addItem("Select baseline run",None)
             self.compare_metric=QComboBox();self.compare_metric.addItems(["energy","enstrophy","max_speed","divergence_linf","dye.mass"])
             buttons.addWidget(self.baseline,1);buttons.addWidget(self.compare_metric);cl.addLayout(buttons)
             self.compare_figure=Figure(figsize=(8,2),layout="constrained");self.compare_canvas=FigureCanvasQTAgg(self.compare_figure);cl.addWidget(self.compare_canvas)

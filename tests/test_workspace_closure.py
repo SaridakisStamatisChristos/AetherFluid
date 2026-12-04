@@ -25,5 +25,12 @@ def test_all_presets_save_reload_and_undo(tmp_path):
         win.seek.setValue(0);app.processEvents()
         assert "t = 0 s" in win.time_label.text()
         assert win.axes._af_image.get_array().shape==(8,8)
+        from PySide6.QtGui import QFontMetrics
+        assert QFontMetrics(app.font()).inFont("A")
+        for width,height in ((1920,1080),(1280,720)):
+            win.resize(width,height);app.processEvents();win.canvas.draw()
+            shot=win.grab()
+            assert (win.width(),win.height())==(width,height),win.minimumSizeHint()
+            assert (shot.width(),shot.height())==(width,height),shot.devicePixelRatio()
     finally:
         win.editor.document().setModified(False);win.close();app.processEvents()

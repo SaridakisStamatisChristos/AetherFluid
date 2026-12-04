@@ -17,3 +17,5 @@ G–L are preserved in the original master specification and remain future work.
 ## Windows interoperability repair
 
 Run 47420851418 at b0e1600: both Ubuntu native lanes and science passed; both Windows lanes had 107 passing tests and two multimedia failures (FFmpeg 9.1 removed -vsync; Chocolatey shim cancellation left an open file handle). See failures/F-004.md. Repair is committed with strict regression assertions; fresh exact-head results required.
+
+Run 47425424616: all 110 tests passed on Windows 3.12; remaining failure was native desktop screenshot geometry. Actual artifact showed 1748×720 instead of 1280×720 and missing Qt font glyphs. See failures/F-005.md; repaired candidate requires a fresh native matrix.

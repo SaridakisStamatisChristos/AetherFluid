@@ -28,15 +28,22 @@ def main():
     try:
         with tempfile.TemporaryDirectory(prefix="AetherFluid desktop qualification ") as tmp:
             root=Path(tmp);win.run_dir=root/"worker"
-            results={}
+            results={};captures=[]
             for name in ("vortex-dye","cavity","closed-dye"):
                 result=run(experiment(name,nx=128 if name=="vortex-dye" else 48,duration_s=.6,sample_period_s=.025),output=root/name)
                 results[name]=result;win.set_project(result.project);win.attach(result)
                 win.vector.setChecked(name!="closed-dye")
                 for w,h in ((1280,720),(1920,1080)):
                     win.resize(w,h);win.show();app.processEvents();win.canvas.draw()
-                    shot=out/f"{name}-{w}x{h}.png";assert win.grab().save(str(shot))
-                    with Image.open(shot) as im:assert im.size==(w,h)
+                    from PySide6.QtGui import QFontMetrics
+                    shot=out/f"{name}-{w}x{h}.png";pix=win.grab();assert pix.save(str(shot))
+                    with Image.open(shot) as im:actual=im.size
+                    record={"file":shot.name,"requested":[w,h],"actual_pixels":list(actual),
+                            "window_logical":[win.width(),win.height()],"minimum_hint":[win.minimumSizeHint().width(),win.minimumSizeHint().height()],
+                            "device_pixel_ratio":pix.devicePixelRatio(),"font":app.font().family(),"font_has_latin":QFontMetrics(app.font()).inFont("A")}
+                    captures.append(record);write_json(out/"capture-geometry.json",captures)
+                    assert actual==(w,h),record
+                    assert record["font_has_latin"],record
             stored=results["vortex-dye"]
             win.set_project(stored.project);win.attach(stored);win.vector.setChecked(True);app.processEvents();win.canvas.draw()
             g=stored.project.grid
