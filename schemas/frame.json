@@ -87,6 +87,40 @@
       "type": "integer",
       "minimum": 0,
       "maximum": 100000
+    },
+    "first_steady_time_s": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "scalar_budget": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "initial_mass": {
+            "type": "number"
+          },
+          "source_integral": {
+            "type": "number"
+          },
+          "outflow_integral": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "initial_mass",
+          "source_integral",
+          "outflow_integral"
+        ],
+        "additionalProperties": false
+      }
     }
   },
   "required": [

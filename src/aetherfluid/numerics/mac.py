@@ -57,13 +57,17 @@ def face_inner(u,v,a,c,g,b):
 def energy(u,v,g,b,rho=1.):
     return .5*rho*face_inner(u,v,u,v,g,b)
 
+def wall_ghost(interior,tangential_speed):
+    """Reflect about the prescribed wall trace at the half-cell boundary."""
+    return 2*tangential_speed-interior
+
 def vorticity(u,v,g,b):
     # Vertex differences with ghost reflection enforcing tangential wall trace.
     left,right,bottom,top=b.tangential
-    vp=np.concatenate([v[:,-1:] if b.px else 2*left-v[:,:1],v,
-                       v[:,:1] if b.px else 2*right-v[:,-1:]],axis=1)
-    up=np.concatenate([u[-1:,:] if b.py else 2*bottom-u[:1,:],u,
-                       u[:1,:] if b.py else 2*top-u[-1:,:]],axis=0)
+    vp=np.concatenate([v[:,-1:] if b.px else wall_ghost(v[:,:1],left),v,
+                       v[:,:1] if b.px else wall_ghost(v[:,-1:],right)],axis=1)
+    up=np.concatenate([u[-1:,:] if b.py else wall_ghost(u[:1,:],bottom),u,
+                       u[:1,:] if b.py else wall_ghost(u[-1:,:],top)],axis=0)
     w=np.diff(vp,axis=1)/g.dx-np.diff(up,axis=0)/g.dy
     return .25*(w[:-1,:-1]+w[1:,:-1]+w[:-1,1:]+w[1:,1:])
 

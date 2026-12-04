@@ -32,7 +32,7 @@
     "status": "PARTIAL",
     "scope": "initial",
     "evidence_revision": "8463ae473304ea2f3c231935f6ccd10b54d193e0",
-    "evidence": "Immutable snapshots, frame callbacks, checkpoint and storage adversarial tests.",
+    "evidence": "Immutable snapshots, frame callbacks, checkpoint and storage adversarial tests. Resumed cumulative source and outflow checkpoint provenance added.",
     "verification_note": "Candidate implementation and historical observations; exact final revision not yet certified."
   },
   {
@@ -86,7 +86,7 @@
     "status": "PARTIAL",
     "scope": "initial",
     "evidence_revision": "8463ae473304ea2f3c231935f6ccd10b54d193e0",
-    "evidence": "Five scalar cases covered by independent replay and diagnostic reconstruction; separate CLI replay remains to be reviewed.",
+    "evidence": "Five scalar CLI cases now replay twice outside checkout, compare raw fields, budgets and reference diagnostics. Final native evidence pending.",
     "verification_note": "Candidate implementation and historical observations; exact final revision not yet certified."
   },
   {
@@ -122,7 +122,7 @@
     "status": "PARTIAL",
     "scope": "initial",
     "evidence_revision": "8463ae473304ea2f3c231935f6ccd10b54d193e0",
-    "evidence": "Channel/cavity numerical tests; independent boundary trace acceptance review open.",
+    "evidence": "Channel/cavity numerical tests and production wall-ghost trace, reversed lid oracle added.",
     "verification_note": "Candidate implementation and historical observations; exact final revision not yet certified."
   },
   {
@@ -212,7 +212,7 @@
     "status": "PARTIAL",
     "scope": "initial",
     "evidence_revision": "8463ae473304ea2f3c231935f6ccd10b54d193e0",
-    "evidence": "Trajectory tests and common physical-time comparison; full independent rotation fixture and review open.",
+    "evidence": "Constant periodic trajectory, independent rigid rotation fixture and common-time comparison; final execution pending.",
     "verification_note": "Candidate implementation and historical observations; exact final revision not yet certified."
   },
   {
@@ -230,7 +230,7 @@
     "status": "PARTIAL",
     "scope": "initial",
     "evidence_revision": "8463ae473304ea2f3c231935f6ccd10b54d193e0",
-    "evidence": "Actual PNG and hybrid SVG checks; semantic visual review remains open.",
+    "evidence": "Actual PNG and hybrid SVG checks; semantic visual review remains open. Independent four-corner semantic pixel discriminator added.",
     "verification_note": "Candidate implementation and historical observations; exact final revision not yet certified."
   },
   {

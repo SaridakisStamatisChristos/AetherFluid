@@ -1,6 +1,6 @@
 """Donor-cell conservative fluxes on staggered momentum control volumes."""
 import numpy as np
-from .mac import constrain,zeros,faces,curl_streamfunction,assert_velocity
+from .mac import constrain,zeros,faces,curl_streamfunction,assert_velocity,wall_ghost
 from ..errors import NumericalError
 
 def init_velocity(d,g,b):
@@ -44,8 +44,8 @@ def component(u,v,dx,dy,px,py,lo,hi,nu):
     else:
         q=u[:,1:-1];west=u[:,:-2];east=u[:,2:]
         cross=.5*(v[:,:-1]+v[:,1:])
-    south=np.concatenate([q[-1:,:] if py else 2*lo-q[:1,:],q[:-1,:]],axis=0)
-    north=np.concatenate([q[1:,:],q[:1,:] if py else 2*hi-q[-1:,:]],axis=0)
+    south=np.concatenate([q[-1:,:] if py else wall_ghost(q[:1,:],lo),q[:-1,:]],axis=0)
+    north=np.concatenate([q[1:,:],q[:1,:] if py else wall_ghost(q[-1:,:],hi)],axis=0)
     ae=.5*(q+east);aw=.5*(q+west)
     an=cross[1:,:];as_=cross[:-1,:]
     fe=ae*np.where(ae>=0,q,east);fw=aw*np.where(aw>=0,west,q)

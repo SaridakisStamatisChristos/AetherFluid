@@ -202,6 +202,13 @@ def run(project,*,output,on_progress=None,cancel=None,limits=None,pause=None,on_
     area=g.dx*g.dy
     initial_mass={k:float(c.sum()*area) for k,c in scalars.items()}
     source_integrals={k:0. for k in scalars};outflow_integrals={k:0. for k in scalars}
+    if _resume and f.get("scalar_budget") is not None:
+        budget=f["scalar_budget"]
+        for key in scalars:
+            initial_mass[key]=budget[key]["initial_mass"]
+            source_integrals[key]=budget[key]["source_integral"]
+            outflow_integrals[key]=budget[key]["outflow_integral"]
+        first_steady_time=f.get("first_steady_time_s")
     # Reference scales declared by the case. Driven cavity uses U_lid and box length.
     velocity_scale=max(1e-12,max(abs(x) for x in b.tangential),float(np.max(abs(u))),float(np.max(abs(v))))
     if velocity_scale<1e-10:velocity_scale=1.
@@ -243,7 +250,8 @@ def run(project,*,output,on_progress=None,cancel=None,limits=None,pause=None,on_
         arrays={"u":u,"v":v,"pressure":p,"speed":np.hypot(uc,vc),"vorticity":vorticity(u,v,g,b),
                 "divergence":divergence(u,v,g),**scalars}
         fields={k:write_array(path,f"frames/{i:06d}/{k}.npy",a,*units(d)[k]) for k,a in arrays.items()}
-        f={"sequence":i,"time_s":t,"step":step,"previous_dt":previous,"steady_count":steady_count,"fields":fields}
+        f={"sequence":i,"time_s":t,"step":step,"previous_dt":previous,"steady_count":steady_count,"first_steady_time_s":first_steady_time,
+           "scalar_budget":{k:{"initial_mass":initial_mass[k],"source_integral":source_integrals[k],"outflow_integral":outflow_integrals[k]} for k in scalars},"fields":fields}
         m["frames"].append(f);rows.append({"time_s":t,"step":step,**stats})
         for key,a in arrays.items():
             low,high=float(a.min()),float(a.max())
@@ -258,7 +266,11 @@ def run(project,*,output,on_progress=None,cancel=None,limits=None,pause=None,on_
         if is_cancelled(): raise Cancelled("run cancelled")
     try:
         write_json(path/"project.json",d)
-        stats=diagnostics(u,v,p,scalars,g,b,rho);save_frame(stats)
+        stats=diagnostics(u,v,p,scalars,g,b,rho)
+        for k in scalars:
+            stats.update({k+".cumulative_source":source_integrals[k],k+".cumulative_outflow":outflow_integrals[k],
+                          k+".cumulative_balance_error":stats[k+".mass"]-initial_mass[k]-source_integrals[k]+outflow_integrals[k]})
+        save_frame(stats)
         for event in events:
             if event<=t: continue
             while t<event:
