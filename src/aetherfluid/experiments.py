@@ -67,7 +67,13 @@ def compare(result,reference):
         exact=ini["mean"]+ini["amplitude"]*np.exp(-k*(kx*kx+ky*ky)*t)*np.cos(kx*(x-vx*t)+ky*(y-vy*t)+ini["phase_rad"])
         actual=frame(result,-1,s["id"]).data
         err=relative_error(actual-ini["mean"],exact-ini["mean"])
-        return {"reference":reference,"time_s":t,"relative_l2_perturbation":err}
+        phase=kx*x+ky*y+ini["phase_rad"];q=actual-ini["mean"]
+        # Orthogonal mode projection, independently resolving signed phase and amplitude.
+        z=complex(2*np.mean(q*np.cos(phase)),2*np.mean(q*np.sin(phase)))
+        expected_phase=(kx*vx+ky*vy)*t
+        phase_error=float(abs(np.angle(z*np.exp(-1j*expected_phase))))
+        amp_ref=ini["amplitude"]*np.exp(-k*(kx*kx+ky*ky)*t)
+        return {"reference":reference,"time_s":t,"relative_l2_perturbation":err,"amplitude":abs(z),"reference_amplitude":amp_ref,"phase_error_rad":phase_error}
     if reference in ("taylor-green","vortex-dye","couette","poiseuille"):
         x,y=np.meshgrid(np.arange(g.nx+1)*g.lx_m/g.nx,(np.arange(g.ny)+.5)*g.ly_m/g.ny)
         u=frame(result,-1,"u").data;v=frame(result,-1,"v").data
@@ -96,7 +102,11 @@ def compare(result,reference):
         return cavity_report(result)
     # Invariant report only; not an analytic or published benchmark claim.
     a=frame(result,0,"divergence").data;z=frame(result,-1,"divergence").data
-    return {"reference":reference,"kind":"invariants_only","time_s":t,"initial_divergence":float(abs(a).max()),"final_divergence":float(abs(z).max())}
+    out={"reference":reference,"kind":"invariants_only","time_s":t,"initial_divergence":float(abs(a).max()),"final_divergence":float(abs(z).max())}
+    for spec in d["scalars"]:
+        key=spec["id"];c0=frame(result,0,key).data;c1=frame(result,-1,key).data
+        out[key]={"mass_initial":float(c0.sum()*g.dx*g.dy),"mass_final":float(c1.sum()*g.dx*g.dy),"variance_initial":float(c0.var()),"variance_final":float(c1.var()),"min":float(c1.min()),"max":float(c1.max())}
+    return out
 
 def sweep(project,parameter,values,*,output,cancel=None):
     values=list(values)
@@ -131,5 +141,6 @@ def convergence(name,resolutions=(32,64,128),duration=.2,output="convergence"):
         rows.append({"n":n,"error":err,"time_s":duration})
     for a,b in zip(rows,rows[1:]):
         b["order"]=math.log(a["error"]/b["error"])/math.log(b["n"]/a["n"]) if min(a["error"],b["error"])>1e-13 else None
-    write_json(root/"convergence.json",rows)
+    from .runtime import write_csv
+    write_json(root/"convergence.json",rows);write_csv(root/"convergence.csv",rows)
     return rows

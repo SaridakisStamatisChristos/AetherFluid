@@ -9,6 +9,7 @@ import csv
 import numpy as np
 from . import Project,experiment,load_project,run,open_run,estimate,compare
 from .experiments import NAMES
+from .comparison import aligned_diagnostics
 from .errors import FluidError,CapabilityError,Cancelled,ValidationError
 from .storage import strict_json,write_json
 from .viz import View,scene,probe,range_for
@@ -37,9 +38,14 @@ def create_window(path=None):
         def __init__(self,project,output):
             super().__init__();self.project=project;self.output=output
             self.cancel_event=threading.Event();self.paused=threading.Event()
-            self.guard=threading.Lock();self.latest=None
+            self.guard=threading.Lock();self.latest=None;self.latest_frame=None
         def progress(self,event):
             with self.guard:self.latest=event
+        def publish_frame(self,result):
+            with self.guard:self.latest_frame=result
+        def take_frame(self):
+            with self.guard:
+                value=self.latest_frame;self.latest_frame=None;return value
         def wait_pause(self):
             while self.paused.is_set() and not self.cancel_event.wait(.04): pass
         def read_progress(self):
@@ -47,7 +53,7 @@ def create_window(path=None):
         def run(self):
             try:
                 result=run(self.project,output=self.output,on_progress=self.progress,
-                           cancel=self.cancel_event.is_set,pause=self.wait_pause)
+                           cancel=self.cancel_event.is_set,pause=self.wait_pause,on_frame=self.publish_frame)
                 self.settled.emit(result,None)
             except Exception as e:
                 partial=None
@@ -69,7 +75,7 @@ def create_window(path=None):
             super().__init__();self.resize(1440,900);self.setWindowTitle("AetherFluid | Scientific laboratory")
             self.project_path=None;self.result=None;self.worker=None;self.export_worker=None
             self.run_dir=Path.home()/".aetherfluid"/"runs";self.run_dir.mkdir(parents=True,exist_ok=True)
-            self.range_cache={};self.play_started=None;self.play_origin=0.;self.histories=[]
+            self.range_cache={};self.play_started=None;self.play_origin=0.;self.histories=[];self.live=False;self.follow_live=True
             self.setDockOptions(QMainWindow.DockOption.AllowTabbedDocks|QMainWindow.DockOption.AllowNestedDocks)
             self.build()
             self.set_project(load_project(path) if path else experiment("vortex-dye"),Path(path) if path else None)
@@ -135,6 +141,12 @@ def create_window(path=None):
             self.tabs=QTabWidget();self.summary=QPlainTextEdit();self.summary.setReadOnly(True);self.tabs.addTab(self.summary,"Diagnostics")
             self.diag_figure=Figure(figsize=(8,2),layout="constrained");self.diag_canvas=FigureCanvasQTAgg(self.diag_figure);self.tabs.addTab(self.diag_canvas,"Energy / mass")
             self.reference=QPlainTextEdit();self.reference.setReadOnly(True);self.tabs.addTab(self.reference,"Reference")
+            comparison=QWidget();cl=QVBoxLayout(comparison);buttons=QHBoxLayout()
+            self.baseline=QComboBox();self.baseline.addItem("Select baseline run",None)
+            self.compare_metric=QComboBox();self.compare_metric.addItems(["energy","enstrophy","max_speed","divergence_linf","dye.mass"])
+            buttons.addWidget(self.baseline,1);buttons.addWidget(self.compare_metric);cl.addLayout(buttons)
+            self.compare_figure=Figure(figsize=(8,2),layout="constrained");self.compare_canvas=FigureCanvasQTAgg(self.compare_figure);cl.addWidget(self.compare_canvas)
+            self.tabs.addTab(comparison,"Compare runs");self.baseline.currentIndexChanged.connect(self.plot_comparison);self.compare_metric.currentIndexChanged.connect(self.plot_comparison)
             bv.addWidget(self.tabs)
             db=self.dock("Timeline and diagnostics",bottom,Qt.DockWidgetArea.BottomDockWidgetArea);self.resizeDocks([db],[220],Qt.Orientation.Vertical)
             self.statusBar().showMessage("Local CPU · no network")
@@ -193,6 +205,7 @@ def create_window(path=None):
             try:p=self.draft();estimate(p)
             except (FluidError,ValueError) as e:self.error(e);return
             self.player.stop();self.play.setText("Play")
+            self.live=True;self.follow_live=True
             self.worker=RunWorker(p,self.run_dir/uuid.uuid4().hex)
             self.worker.settled.connect(self.finished_run)
             self.run_action.setEnabled(False);self.pause_action.setEnabled(True);self.cancel_action.setEnabled(True)
@@ -206,12 +219,24 @@ def create_window(path=None):
             if self.worker:self.worker.cancel_event.set();self.worker.paused.clear()
         def poll_worker(self):
             if not self.worker or not self.worker.isRunning():return
+            preview=self.worker.take_frame()
+            if preview is not None and self.follow_live:
+                self.show_live_frame(preview)
             p=self.worker.read_progress()
             if p is None:return
             self.progress.setValue(int(1000*p.time_s/p.duration_s))
             self.statusBar().showMessage(f"Step {p.step} | physical t={p.time_s:.6g}/{p.duration_s:.6g} s | CPU float64")
             self.summary.setPlainText(json.dumps(dict(p.diagnostics),indent=2))
+        def show_live_frame(self,result):
+            first=self.result is None or self.result.manifest['run_id']!=result.manifest['run_id']
+            self.result=result;self.range_cache.clear()
+            if first:
+                self.field.blockSignals(True);self.field.clear();self.field.addItems(list(result.manifest['frames'][0]['fields']))
+                self.field.setCurrentText(result.project.to_dict()['view']['field']);self.field.blockSignals(False)
+            self.seek.blockSignals(True);self.seek.setRange(0,len(result.times)-1);self.seek.setValue(len(result.times)-1);self.seek.blockSignals(False)
+            self.export_action.setEnabled(False);self.render()
         def finished_run(self,result,error):
+            self.live=False
             self.run_action.setEnabled(True);self.pause_action.setEnabled(False);self.cancel_action.setEnabled(False);self.pause_action.setText("Pause solver")
             if result:self.attach(result)
             if error:self.statusBar().showMessage(f"{type(error).__name__}: {error}");self.summary.appendPlainText(str(error))
@@ -219,7 +244,7 @@ def create_window(path=None):
         def attach(self,result):
             self.result=result;self.range_cache.clear()
             if result.path not in self.histories:
-                self.histories.append(result.path);self.history.addItem(f"{result.project.to_dict()['title']} · {result.status} · {result.manifest['run_id'][:8]}")
+                self.histories.append(result.path);label=f"{result.project.to_dict()['title']} · {result.status} · {result.manifest['run_id'][:8]}";self.history.addItem(label);self.baseline.addItem(label,str(result.path))
             self.field.blockSignals(True);self.field.clear();self.field.addItems(list(result.manifest["frames"][0]["fields"]))
             v=result.project.to_dict()["view"];self.field.setCurrentText(v["field"]);self.field.blockSignals(False)
             self.palette.setCurrentText(v["palette"]);self.range_mode.setCurrentText(v["range_mode"])
@@ -229,14 +254,16 @@ def create_window(path=None):
             try:
                 self.reference.setPlainText(json.dumps(compare(result,result.project.to_dict()["id"]),indent=2))
             except (FluidError,KeyError,ValueError) as e:self.reference.setPlainText(str(e))
-            self.plot_diagnostics()
+            self.plot_diagnostics();self.plot_comparison()
         def select_history(self,item):
-            try:self.attach(open_run(self.histories[self.history.row(item)]))
+            try:
+                self.follow_live=False;self.attach(open_run(self.histories[self.history.row(item)]))
             except (OSError,FluidError,ValueError) as e:self.error(e)
         def open_result(self):
             path=QFileDialog.getExistingDirectory(self,"Open run")
             if path:
-                try:self.attach(open_run(path))
+                try:
+                    self.follow_live=False;self.attach(open_run(path))
                 except (OSError,FluidError,ValueError) as e:self.error(e)
         def view(self):
             return View(self.field.currentText(),self.palette.currentText(),self.range_mode.currentText(),
@@ -246,6 +273,10 @@ def create_window(path=None):
             try:
                 i=self.seek.value();v=self.view();key=(v.field,v.palette,v.range_mode,v.limits)
                 limits=None
+                if v.range_mode=="global" and self.live and self.follow_live:
+                    # Committed range is bounded metadata; never scan all live frames on GUI thread.
+                    from dataclasses import replace
+                    v=replace(v,range_mode="fixed",limits=tuple(self.result.manifest["field_ranges"][v.field])) if self.result.manifest["field_ranges"][v.field][0]!=self.result.manifest["field_ranges"][v.field][1] else replace(v,range_mode="frame")
                 if v.range_mode=="global":
                     if key not in self.range_cache:self.range_cache[key]=range_for(self.result,v)
                     limits=self.range_cache[key]
@@ -270,8 +301,20 @@ def create_window(path=None):
                     for k in masses:twin.plot(t,[float(r[k]) for r in rows],linestyle="--",label=k)
                     twin.legend(loc="upper right");twin.set_ylabel("Scalar integral")
             ax.set_xlabel("Physical time [s]");ax.legend(loc="upper left");self.diag_canvas.draw_idle()
+        def plot_comparison(self,*_):
+            self.compare_figure.clear();ax=self.compare_figure.add_subplot(111)
+            try:
+                baseline=self.baseline.currentData()
+                if self.result and baseline:
+                    data=aligned_diagnostics(self.result,open_run(baseline),self.compare_metric.currentText())
+                    for label,values in zip(data['labels'],data['values']):ax.plot(data['time_s'],values,label=label)
+                    ax.set(xlabel='Common physical time [s]',ylabel=data['metric']);ax.legend(fontsize=8)
+                else:ax.text(.5,.5,'Select a stored baseline run',ha='center',va='center',transform=ax.transAxes)
+            except (FluidError,OSError,ValueError) as e:ax.text(.5,.5,str(e),ha='center',va='center',wrap=True,transform=ax.transAxes)
+            self.compare_canvas.draw_idle()
         def toggle_play(self):
             if not self.result:return
+            self.follow_live=False
             if self.player.isActive():self.player.stop();self.play.setText("Play");return
             if self.seek.value()==len(self.result.times)-1:self.seek.setValue(0)
             self.play_origin=self.result.times[self.seek.value()];self.play_started=time.monotonic();self.player.start();self.play.setText("Pause playback")

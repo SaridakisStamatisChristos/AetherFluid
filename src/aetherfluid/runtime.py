@@ -173,7 +173,7 @@ def projection_preview(project):
                   "mean_v_before":float(raw_v[:-1,:].mean()),"mean_v_after":float(vn[:-1,:].mean())})
     return un,vn,stats
 
-def run(project,*,output,on_progress=None,cancel=None,limits=None,pause=None,_resume=None):
+def run(project,*,output,on_progress=None,cancel=None,limits=None,pause=None,on_frame=None,_resume=None):
     if not isinstance(project,Project): project=Project.from_dict(project)
     limits=limits or Limits()
     estimate(project,limits)
@@ -252,6 +252,7 @@ def run(project,*,output,on_progress=None,cancel=None,limits=None,pause=None,_re
             m["field_ranges"][key]=[low,high]
         persist()
         write_json(path/"checkpoints"/"latest.json",{"schema_version":"1.0.0","frame":i,"run_id":m["run_id"],"project_sha256":project.sha256})
+        if on_frame: on_frame(RunResult(path,json.dumps(m,allow_nan=False)))
     def is_cancelled(): return bool(cancel and cancel())
     def check_cancel():
         if is_cancelled(): raise Cancelled("run cancelled")
