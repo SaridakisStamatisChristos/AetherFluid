@@ -71,6 +71,8 @@ jobs:
           "$AFPY" tools/qualification_smoke.py reports-out/smoke
           "$AFPY" tools/provenance.py reports-out/provenance
           cp wheels/sha256.json reports-out/wheelhouse-sha256.json
+          cp wheels/lock.json reports-out/wheelhouse-lock.json
+          cp wheels/requirements-lock.txt reports-out/requirements-lock.txt
       - name: Network-isolated Ubuntu runtime smoke
         if: runner.os == 'Linux'
         shell: bash

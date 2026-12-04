@@ -1,0 +1,7 @@
+# Platform wheel qualification and licensing boundaries
+
+Online acquisition is explicit (installer or tools/wheelhouse.py); it downloads wheels pinned by the requirements groups, verifies each SHA-256 against the non-yanked public PyPI release metadata, and creates a platform-specific lock and full inventory. The installer checks the exact wheel names, versions and hashes and invokes pip with --require-hashes, --no-index and --find-links. Offline setup never queries the network. The wheelhouse directory is an artifact that must be distributed through a trusted channel: an attacker able to replace both wheel and lock could otherwise substitute both. This is not a signed supply-chain attestation.
+
+Native qualification retains actual per-platform lock files and installed distribution notices, SBOM, and hashes. The application does not bundle Qt, FFmpeg or codecs in its own wheel; FFmpeg is an independently acquired local capability. Upstream wheels may themselves contain native libraries. Review the actual notices and FFmpeg build configuration before redistributing any wheelhouse or binary bundle. A project license has not been authorized, and no blanket legal clearance is claimed.
+
+The repository uses independent factual cavity reference coordinates/values, not copied article prose or table layout. A redistribution/legal decision remains outside automated qualification. See reference-data.md.
