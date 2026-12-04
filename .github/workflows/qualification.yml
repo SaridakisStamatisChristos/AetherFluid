@@ -75,7 +75,18 @@ jobs:
         if: runner.os == 'Linux'
         shell: bash
         run: |
-          sudo unshare --net --setuid "$(id -u)" --setgid "$(id -g)" -- env QT_QPA_PLATFORM=offscreen MPLBACKEND=Agg OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 "$AFPY" "$PWD/tools/qualification_smoke.py" "$PWD/reports-out/offline"
+          # sudo changes HOME to /root even when unshare drops privileges.
+          # Use a fresh runner-owned home and verify the actual isolation boundary.
+          offline_home="$(mktemp -d "$RUNNER_TEMP/aetherfluid-offline.XXXXXX")"
+          outer_net="$(readlink /proc/self/ns/net)"
+          runner_uid="$(id -u)"
+          runner_gid="$(id -g)"
+          sudo unshare --net --setgid "$runner_gid" --setuid "$runner_uid" -- env \
+            HOME="$offline_home" XDG_CACHE_HOME="$offline_home/.cache" \
+            MPLCONFIGDIR="$offline_home/.cache/matplotlib" PATH="$PATH" \
+            QT_QPA_PLATFORM=offscreen MPLBACKEND=Agg OMP_NUM_THREADS=1 \
+            OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONUTF8=1 GITHUB_SHA="$GITHUB_SHA" \
+            "$AFPY" "$PWD/tools/offline_smoke.py" "$PWD/reports-out/offline" "$outer_net" "$runner_uid" "$runner_gid"
       - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
         if: always()
         with:
