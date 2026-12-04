@@ -61,7 +61,7 @@ def write_array(root,relative,a,location,unit):
     if a.dtype!=np.dtype("float64") or a.ndim!=2 or not np.isfinite(a).all():
         raise StorageError("invalid scientific array")
     path=confined(root,relative)
-    atomic(path,lambda f:np.save(f,a,allow_pickle=False))
+    atomic(path,lambda f:np.save(f,np.asarray(a,dtype="<f8"),allow_pickle=False))
     return {"path":relative,"shape":list(a.shape),"dtype":"float64","location":location,"unit":unit,
             "bytes":path.stat().st_size,"sha256":sha_file(path)}
 
@@ -76,7 +76,7 @@ def read_array(root,entry,shape=None):
         if ver==(1,0): dims,order,dtype=np.lib.format.read_array_header_1_0(f,max_header_size=10000)
         elif ver==(2,0): dims,order,dtype=np.lib.format.read_array_header_2_0(f,max_header_size=10000)
         else: raise StorageError("unsupported NPY header version")
-        if dtype!=np.dtype("float64") or len(dims)!=2 or list(dims)!=entry["shape"] or entry["dtype"]!="float64":
+        if dtype!=np.dtype("<f8") or len(dims)!=2 or list(dims)!=entry["shape"] or entry["dtype"]!="float64":
             raise StorageError("array header/type mismatch")
         if shape is not None and tuple(dims)!=tuple(shape): raise StorageError("array grid mismatch")
         if any(n<1 or n>8193 for n in dims) or dims[0]*dims[1]*8!=size-f.tell():

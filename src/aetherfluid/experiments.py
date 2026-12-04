@@ -56,7 +56,11 @@ def compare(result,reference):
     d=result.project.to_dict();g=result.project.grid
     f=result.manifest["frames"][-1];t=f["time_s"]
     if reference in ("diffusion","translation","advection-diffusion"):
+        if d["model"]!="scalar_2d" or not d["scalars"]:
+            raise ValidationError("Fourier reference requires scalar-only model")
         s=d["scalars"][0];ini=s["initial"];k=s["diffusivity_m2_s"]
+        if ini["kind"]!="fourier_mode" or s["source"]["kind"]!="none" or any(b["kind"]!="periodic" for b in s["boundary"].values()) or d["velocity"]["kind"] not in ("zero","constant"):
+            raise ValidationError("reference requires periodic Fourier mode, constant/zero velocity and no source")
         vx,vy=d["velocity"].get("value_m_s",[0.,0.])
         x,y=np.meshgrid((np.arange(g.nx)+.5)*g.lx_m/g.nx,(np.arange(g.ny)+.5)*g.ly_m/g.ny)
         kx=2*np.pi*ini["mode_x"]/g.lx_m;ky=2*np.pi*ini["mode_y"]/g.ly_m

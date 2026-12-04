@@ -2,6 +2,11 @@
 import numpy as np
 from ..errors import NumericalError
 from .mac import coordinates, assert_velocity
+from ..model import BoundarySpec
+
+def g_boundary(s):
+    b=s["boundary"]
+    return BoundarySpec(b["left"]["kind"]=="periodic",b["bottom"]["kind"]=="periodic")
 
 def initial_scalar(s,g,bc):
     x,y=coordinates(g)
@@ -62,8 +67,11 @@ def outgoing_rate(u,v,g,s):
     return float(np.max(a))
 
 def scalar_step(c,u,v,g,s,source,dt,safety=.8):
+    assert_velocity(u,v,g,g_boundary(s))
+    if c.shape!=(g.ny,g.nx) or source.shape!=c.shape or not np.isfinite(c).all() or not np.isfinite(source).all():
+        raise NumericalError("invalid scalar or source array")
     rate=outgoing_rate(u,v,g,s)
-    if not np.isfinite(rate) or dt<=0 or dt*rate>safety*(1+1e-13):
+    if not np.isfinite(rate) or not np.isfinite(dt) or dt<=0 or dt*rate>safety*(1+1e-13):
         raise NumericalError("scalar timestep exceeds local stability admission")
     fx,fy=fluxes(c,u,v,g,s)
     new=c+dt*(source-np.diff(fx,axis=1)/g.dx-np.diff(fy,axis=0)/g.dy)

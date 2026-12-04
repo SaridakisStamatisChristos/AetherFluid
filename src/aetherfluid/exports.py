@@ -59,7 +59,8 @@ def image_export(result,path,view,index=-1,width=2400,height=1600,dpi=150):
 
 def video_export(result,path,view,timeline,width=1920,height=1080,cancel=None,on_progress=None):
     from matplotlib.backends.backend_agg import FigureCanvasAgg
-    ffmpeg=shutil.which("ffmpeg");ffprobe=shutil.which("ffprobe")
+    from .capabilities import binary
+    ffmpeg=binary("ffmpeg");ffprobe=binary("ffprobe")
     if not ffmpeg or not ffprobe: raise CapabilityError("local ffmpeg and ffprobe required")
     if width%2 or height%2 or not 64<=width<=4096 or not 64<=height<=4096:raise ValidationError("even bounded video dimensions required")
     path=Path(path)

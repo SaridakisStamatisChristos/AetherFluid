@@ -220,6 +220,8 @@ def materialize(d):
     if k in ("taylor_green","projection_fixture") and (initial["mode_x"]>(grid.nx-1)//2 or initial["mode_y"]>(grid.ny-1)//2):
         fail("initial","Taylor–Green mode exceeds resolved grid range")
     if k in ("couette","poiseuille") and not (bc.px and not bc.py): fail("boundary","x-periodic channel required")
+    if k=="poiseuille" and any(b[s].get("tangential_speed_m_s",0.)!=0 for s in ("top","bottom")):
+        fail("initial","Poiseuille reference requires stationary walls")
     if k=="constant":
         u,v=initial["value_m_s"]
         if (not bc.px and u!=0) or (not bc.py and v!=0): fail("velocity","nonzero wall-normal flow")

@@ -158,6 +158,7 @@ def write_csv(path,rows):
     atomic(path,lambda f:f.write(stream.getvalue().encode("utf-8")))
 
 def projection_preview(project):
+    estimate(project)
     d=project.to_dict();g=project.grid;b=BoundarySpec.from_dict(d["boundary"])
     if d.get("initial",{}).get("kind")!="projection_fixture":
         raise NumericalError("projection preview requires typed synthetic projection_fixture")
@@ -205,9 +206,17 @@ def run(project,*,output,on_progress=None,cancel=None,limits=None,pause=None,_re
     velocity_scale=max(1e-12,max(abs(x) for x in b.tangential),float(np.max(abs(u))),float(np.max(abs(v))))
     if velocity_scale<1e-10:velocity_scale=1.
     length_scale=min(g.lx_m,g.ly_m)
+    if _resume and prior.manifest.get("steady_scale"):
+        velocity_scale=prior.manifest["steady_scale"]["velocity_m_s"]
+        length_scale=prior.manifest["steady_scale"]["length_m"]
     free_count=g.ny*(g.nx if b.px else g.nx-1)+g.nx*(g.ny if b.py else g.ny-1)
     T=d["run"]["duration_s"];events=schedule(T,d["run"]["sample_period_s"])
     path=Path(output).absolute()
+    parent=path.parent
+    while not parent.exists() and parent!=parent.parent:parent=parent.parent
+    import shutil
+    if shutil.disk_usage(parent).free<estimate(project,limits).output_bytes:
+        raise ResourceError("insufficient free disk for admitted output budget")
     try: path.mkdir(parents=True,exist_ok=False)
     except OSError as e: raise StorageError(f"output must be a new directory: {e}") from e
     m={"schema_version":"1.0.0","run_id":uuid.uuid4().hex,"status":"running","project":d,
@@ -215,8 +224,9 @@ def run(project,*,output,on_progress=None,cancel=None,limits=None,pause=None,_re
        "versions":{"python":platform.python_version(),"numpy":np.__version__,"scipy":scipy.__version__},
        "environment":{"os":platform.platform(),"machine":platform.machine(),
           "threads":{k:os.environ.get(k) for k in ("OMP_NUM_THREADS","OPENBLAS_NUM_THREADS","MKL_NUM_THREADS")}},
-       "seed":d["run"]["seed"],"rng":"PCG64","frames":[],"accepted_dt_s":[],
-       "initial_projection":initial_projection,"pressure_gauge":"zero_mean",
+       "seed":d["run"]["seed"],"rng":"PCG64","rng_use":"initial conditions only; deterministic stepping thereafter","frames":[],"accepted_dt_s":[],
+       "git_revision":os.environ.get("AETHERFLUID_GIT_REVISION") or os.environ.get("GITHUB_SHA"),
+       "initial_projection":initial_projection,"pressure_gauge":"zero_mean","field_ranges":{},
        "steady_scale":{"velocity_m_s":velocity_scale,"length_m":length_scale,"tolerance":1e-5,"consecutive_steps":100},
        "diagnostic_definitions":{"energy":"face-weighted kinetic energy per unit depth J/m","enstrophy":"cell-averaged vertex curl, integrated 1/2 omega^2","wall_flux":"net outward volumetric flux per unit depth m2/s","pressure":"nonincremental correction-time approximation Pa","velocity_change_rate":"free-face RMS change per dt scaled by L/U^2"},
        "scope":"2D constant-density Cartesian donor-cell reference; not industrially certified",
@@ -235,6 +245,11 @@ def run(project,*,output,on_progress=None,cancel=None,limits=None,pause=None,_re
         fields={k:write_array(path,f"frames/{i:06d}/{k}.npy",a,*units(d)[k]) for k,a in arrays.items()}
         f={"sequence":i,"time_s":t,"step":step,"previous_dt":previous,"steady_count":steady_count,"fields":fields}
         m["frames"].append(f);rows.append({"time_s":t,"step":step,**stats})
+        for key,a in arrays.items():
+            low,high=float(a.min()),float(a.max())
+            if key in m["field_ranges"]:
+                prev=m["field_ranges"][key];low=min(low,prev[0]);high=max(high,prev[1])
+            m["field_ranges"][key]=[low,high]
         persist()
         write_json(path/"checkpoints"/"latest.json",{"schema_version":"1.0.0","frame":i,"run_id":m["run_id"],"project_sha256":project.sha256})
     def is_cancelled(): return bool(cancel and cancel())

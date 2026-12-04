@@ -2,9 +2,12 @@ name: Scoped integration
 on:
   pull_request:
   push:
-    branches: ['feature/aetherfluid-v1']
+    branches: ['main']
 permissions:
   contents: read
+concurrency:
+  group: scoped-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   integration:
     runs-on: ubuntu-24.04

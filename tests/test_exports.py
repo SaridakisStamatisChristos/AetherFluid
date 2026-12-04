@@ -19,7 +19,8 @@ def test_png_svg_bundle(tmp_path):
     assert any(e.tag.endswith("image") for e in root.iter())
     assert "t = 0.03 s" in "".join(root.itertext())
     bundle=export(r,kind="scientific",path=tmp_path/"bundle")
-    other=open_run(bundle)
+    from aetherfluid import open_exchange
+    other=open_exchange(bundle)
     np.testing.assert_array_equal(frame(r,-1,"dye").data,frame(other,-1,"dye").data)
     assert other.project.sha256==r.project.sha256
 
@@ -48,3 +49,12 @@ def test_roundoff_at_periodic_face():
     u,v=zeros(g);u.fill(.5)
     x=np.nextafter(.0625,0.)
     np.testing.assert_array_equal(sample_velocity(u,v,g,b,(x,.4)),[.5,0.])
+
+def test_exchange_corrupt_metadata(tmp_path):
+    from aetherfluid import open_exchange
+    from aetherfluid.errors import StorageError
+    from aetherfluid.storage import read_json,write_json
+    r=run(experiment("translation",nx=8,duration_s=.02),output=tmp_path/"run")
+    bundle=export(r,kind="scientific",path=tmp_path/"bundle")
+    path=bundle/"exchange.json";e=read_json(path);e["fields"][0]["location"]="unknown";write_json(path,e)
+    with pytest.raises(StorageError):open_exchange(bundle)

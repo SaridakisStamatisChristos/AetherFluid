@@ -14,10 +14,11 @@ from .storage import write_json
 
 def doctor():
     import numpy,scipy
+    from .capabilities import binary
     return {"version":__version__,"python":platform.python_version(),"numpy":numpy.__version__,
             "scipy":scipy.__version__,"backend":"cpu","precision":"float64",
             "desktop":importlib.util.find_spec("PySide6") is not None,
-            "ffmpeg":shutil.which("ffmpeg"),"ffprobe":shutil.which("ffprobe"),"offline_runtime":True}
+            "ffmpeg":binary("ffmpeg"),"ffprobe":binary("ffprobe"),"offline_runtime":True}
 
 def parser():
     p=argparse.ArgumentParser(prog="aetherfluid");p.add_argument("--version",action="version",version=__version__)
