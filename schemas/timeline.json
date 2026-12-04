@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "fps": {
+      "type": "string",
+      "pattern": "^[0-9]+(/[0-9]+)?$"
+    },
+    "start_s": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "end_s": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "speed": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "hold_s": {
+      "type": "number",
+      "minimum": 0
+    },
+    "caption": {
+      "type": "string",
+      "maxLength": 1000
+    }
+  },
+  "required": [],
+  "additionalProperties": false
+}

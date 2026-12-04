@@ -1,0 +1,213 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "kind": {
+      "const": "aether.scientific.field_series"
+    },
+    "producer": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "const": "AetherFluid"
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      },
+      "required": [
+        "name",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "run_id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$"
+    },
+    "project_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "coordinate_system": {
+      "type": "object",
+      "properties": {
+        "axes": {
+          "const": [
+            "x",
+            "y"
+          ]
+        },
+        "handedness": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "length_unit": {
+          "const": "m"
+        },
+        "time_unit": {
+          "const": "s"
+        }
+      },
+      "required": [
+        "axes",
+        "handedness",
+        "length_unit",
+        "time_unit"
+      ],
+      "additionalProperties": false
+    },
+    "grid": {
+      "type": "object",
+      "properties": {
+        "shape_cells": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 4,
+            "maximum": 8192
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "array_axes": {
+          "const": [
+            "y",
+            "x"
+          ]
+        },
+        "origin_m": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "spacing_m": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "periodic_axes": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "x",
+              "y"
+            ]
+          },
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "shape_cells",
+        "array_axes",
+        "origin_m",
+        "spacing_m",
+        "periodic_axes"
+      ],
+      "additionalProperties": false
+    },
+    "fields": {
+      "type": "array",
+      "minItems": 6,
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$"
+          },
+          "unit": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "location": {
+            "enum": [
+              "x_face",
+              "y_face",
+              "cell"
+            ]
+          },
+          "shape": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8193
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "dtype": {
+            "const": "<f8"
+          },
+          "periodic_endpoint_duplicate": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "unit",
+          "location",
+          "shape",
+          "dtype",
+          "periodic_endpoint_duplicate"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "frames_index": {
+      "const": "frames/index.json"
+    },
+    "diagnostics": {
+      "const": "diagnostics.csv"
+    },
+    "provenance": {
+      "const": "provenance.json"
+    },
+    "pressure_gauge": {
+      "const": "zero_mean"
+    },
+    "per_unit_depth": {
+      "const": true
+    }
+  },
+  "required": [
+    "schema_version",
+    "kind",
+    "producer",
+    "run_id",
+    "project_sha256",
+    "coordinate_system",
+    "grid",
+    "fields",
+    "frames_index",
+    "diagnostics",
+    "provenance",
+    "pressure_gauge",
+    "per_unit_depth"
+  ],
+  "additionalProperties": false
+}

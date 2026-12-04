@@ -1,0 +1,157 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "run_id",
+    "status",
+    "project",
+    "project_sha256",
+    "backend",
+    "precision",
+    "frames",
+    "frames_sha256",
+    "accepted_dt_s"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "run_id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$"
+    },
+    "status": {
+      "enum": [
+        "running",
+        "completed",
+        "cancelled",
+        "failed"
+      ]
+    },
+    "project": {
+      "type": "object"
+    },
+    "project_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "frames_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "backend": {
+      "const": "cpu"
+    },
+    "precision": {
+      "const": "float64"
+    },
+    "frames": {
+      "type": "array",
+      "maxItems": 2000,
+      "items": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "sequence": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1999
+          },
+          "time_s": {
+            "type": "number",
+            "minimum": 0
+          },
+          "step": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "previous_dt": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fields": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "pattern": "^frames/[0-9]+/[a-zA-Z0-9_-]+\\.npy$"
+                },
+                "shape": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 8193
+                  },
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "dtype": {
+                  "const": "float64"
+                },
+                "location": {
+                  "enum": [
+                    "cell",
+                    "x_face",
+                    "y_face"
+                  ]
+                },
+                "unit": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                "bytes": {
+                  "type": "integer",
+                  "minimum": 16,
+                  "maximum": 536870912
+                },
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                }
+              },
+              "required": [
+                "path",
+                "shape",
+                "dtype",
+                "location",
+                "unit",
+                "bytes",
+                "sha256"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "sequence",
+          "time_s",
+          "step",
+          "previous_dt",
+          "fields"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "accepted_dt_s": {
+      "type": "array",
+      "maxItems": 100000,
+      "items": {
+        "type": "number",
+        "exclusiveMinimum": 0
+      }
+    }
+  }
+}
