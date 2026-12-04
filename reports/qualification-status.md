@@ -19,3 +19,7 @@ G–L are preserved in the original master specification and remain future work.
 Run 47420851418 at b0e1600: both Ubuntu native lanes and science passed; both Windows lanes had 107 passing tests and two multimedia failures (FFmpeg 9.1 removed -vsync; Chocolatey shim cancellation left an open file handle). See failures/F-004.md. Repair is committed with strict regression assertions; fresh exact-head results required.
 
 Run 47425424616: all 110 tests passed on Windows 3.12; remaining failure was native desktop screenshot geometry. Actual artifact showed 1748×720 instead of 1280×720 and missing Qt font glyphs. See failures/F-005.md; repaired candidate requires a fresh native matrix.
+
+## RC1 designation
+
+Exact head d2f6640 passed scoped integration 47430775200 and all five release lanes 47430775211. Twelve native desktop screenshots across Windows and Ubuntu, three cases and two target resolutions, were inspected; actual dimensions are correct and text readable. The scientific artifact independently confirms the published Re=100 cavity numerical target. Evidence manifest: [rc1-evidence.json](rc1-evidence.json). Windows W4 achieved 18.94 FPS versus 20 FPS target, while Ubuntu achieved 28.72 FPS; both timer p95 targets passed. Windows W5 memory unavailable. These are open nonfunctional qualification items, not silently waived. MIT selected for original code; binary/reference redistribution review remains open. RC1 is not a full A–F acceptance or certified release. Version/license/documentation changes follow the tested revision; new CI is separate.
