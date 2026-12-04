@@ -67,8 +67,8 @@ def video_export(result,path,view,timeline,width=1920,height=1080,cancel=None,on
     if path.suffix.lower()!=".mp4" or path.exists(): raise StorageError("new .mp4 output required")
     fps,plan=timeline_plan(result,timeline)
     path.parent.mkdir(parents=True,exist_ok=True)
-    fd,tmp=tempfile.mkstemp(suffix=".mp4",dir=path.parent);os.close(fd)
     limits=range_for(result,view) if view.range_mode!="frame" else None
+    fd,tmp=tempfile.mkstemp(suffix=".mp4",dir=path.parent);os.close(fd)
     proc=None
     try:
         with tempfile.TemporaryFile() as logs:
@@ -94,6 +94,7 @@ def video_export(result,path,view,timeline,width=1920,height=1080,cancel=None,on
         duration=float(stream["duration"])
         if (stream["width"],stream["height"])!=(width,height) or Fraction(stream["avg_frame_rate"])!=fps or int(stream["nb_read_frames"])!=len(plan) or abs(duration-len(plan)/float(fps))>1/float(fps)+1e-9:
             raise VerificationError("ffprobe video contract mismatch")
+        if cancel and cancel():raise Cancelled("video export cancelled")
         os.replace(tmp,path)
         write_json(path.with_suffix(".mp4.json"),{"kind":"mp4","project_sha256":result.project.sha256,
                    "field":view.field,"fps":str(fps),"width":width,"height":height,"frames":plan,"sha256":sha_file(path),
@@ -101,8 +102,21 @@ def video_export(result,path,view,timeline,width=1920,height=1080,cancel=None,on
         return path
     except BrokenPipeError as e:raise VerificationError("FFmpeg closed input unexpectedly") from e
     finally:
-        if proc is not None and proc.poll() is None:
-            proc.kill();proc.wait()
+        if proc is not None:
+            # Close stdin first: a wrapper and its encoder can exit together on EOF.
+            if proc.stdin is not None and not proc.stdin.closed:
+                try:proc.stdin.close()
+                except OSError:pass
+            if proc.poll() is None:
+                try:proc.wait(timeout=3)
+                except subprocess.TimeoutExpired:
+                    if os.name=="nt":
+                        # Only this owned process tree, never other FFmpeg sessions.
+                        taskkill=Path(os.environ.get("SystemRoot",r"C:\Windows"))/"System32"/"taskkill.exe"
+                        if taskkill.is_file():
+                            subprocess.run([str(taskkill),"/PID",str(proc.pid),"/T","/F"],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=10,check=False)
+                    if proc.poll() is None:proc.kill()
+                    proc.wait(timeout=10)
         if os.path.exists(tmp):os.unlink(tmp)
 
 def scientific_export(result,path):

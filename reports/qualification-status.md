@@ -13,3 +13,7 @@ This is a release candidate evidence ledger, not a declaration of full acceptanc
 Exact final-head CI, final screenshot inspection, execution of the five-case CLI replay, independent wall/rotation and semantic pixel tests, full benchmark reference hardware characterization and distribution-license review are not inferred from code existence or earlier green runs. Windows offline runtime smoke is not OS-level network isolation; Ubuntu has a dedicated namespace test. W4 offscreen timing is a software event-loop measurement, not a physical display measurement. W5 process RSS excludes the FFmpeg subprocess. Factual published reference data and upstream bundled licenses require distribution review before public redistribution. No license selection, merge, or external certification is implied.
 
 G–L are preserved in the original master specification and remain future work.
+
+## Windows interoperability repair
+
+Run 47420851418 at b0e1600: both Ubuntu native lanes and science passed; both Windows lanes had 107 passing tests and two multimedia failures (FFmpeg 9.1 removed -vsync; Chocolatey shim cancellation left an open file handle). See failures/F-004.md. Repair is committed with strict regression assertions; fresh exact-head results required.

@@ -7,8 +7,9 @@ import pytest
 from aetherfluid import experiment,run,frame,open_exchange,export
 from aetherfluid.exports import Timeline,timeline_plan
 from aetherfluid.viz import View,scene,range_for
+from aetherfluid.capabilities import binary
 
-@pytest.mark.skipif(not(shutil.which("ffmpeg") and shutil.which("ffprobe")),reason="local encoder absent")
+@pytest.mark.skipif(not(binary("ffmpeg") and binary("ffprobe")),reason="local encoder absent")
 def test_decoded_frames_match_scientific_states(tmp_path):
     r=run(experiment("translation",nx=24,duration_s=.3,sample_period_s=.1),output=tmp_path/"run")
     view=View("dye","viridis");timeline=Timeline("30",hold_s=2.7)
@@ -23,7 +24,7 @@ def test_decoded_frames_match_scientific_states(tmp_path):
     sample=[0,3,8,89]
     # One decode process, only the four selected output frames in memory.
     filt="+".join(f"eq(n\\,{i})" for i in sample)
-    raw=subprocess.check_output([shutil.which("ffmpeg"),"-v","error","-i",str(path),"-vf","select="+filt,"-vsync","0","-f","rawvideo","-pix_fmt","rgb24","-threads","1","pipe:1"],timeout=120)
+    raw=subprocess.check_output([binary("ffmpeg"),"-v","error","-i",str(path),"-vf","select="+filt,"-fps_mode","passthrough","-f","rawvideo","-pix_fmt","rgb24","-threads","1","pipe:1"],timeout=120)
     images=np.frombuffer(raw,dtype=np.uint8).reshape(len(sample),h,w,3)
     for n,i in enumerate(sample):
         fig,_=scene(r,plan[i]["source_index"],view,limits);fig.set_size_inches(w/100,h/100);fig.set_dpi(100)
@@ -56,8 +57,17 @@ def test_probe_csv_and_export_cancellation(tmp_path):
     for i,row in enumerate(rows):
         assert float(row["value"])==frame(r,i,"dye").data[2,1]
         assert float(row["time_s"])==r.times[i]
-    if shutil.which("ffmpeg") and shutil.which("ffprobe"):
+    if binary("ffmpeg") and binary("ffprobe"):
         seen=[]
         with pytest.raises(Cancelled):
             export(r,kind="mp4",path=tmp_path/"cancel.mp4",view=View("dye","viridis"),timeline=Timeline("30",hold_s=1),width=320,height=180,cancel=lambda:bool(seen),on_progress=lambda n,total:seen.append(n))
-        assert seen==[1] and not (tmp_path/"cancel.mp4").exists()
+        assert seen==[1] and not list(tmp_path.glob("*.mp4")) and not list(tmp_path.glob("*.mp4.json"))
+
+def test_chocolatey_codec_shim_resolution(tmp_path):
+    from aetherfluid.capabilities import direct_chocolatey_binary
+    root=tmp_path/"Chocolatey";shim=root/"bin"/"ffmpeg.exe"
+    shim.parent.mkdir(parents=True);shim.touch()
+    real=root/"lib"/"ffmpeg"/"tools"/"ffmpeg-9.1"/"bin"/"ffmpeg.exe"
+    real.parent.mkdir(parents=True);real.touch()
+    assert direct_chocolatey_binary(shim,"ffmpeg")==str(real.resolve())
+    assert direct_chocolatey_binary(real,"ffmpeg")==str(real)
