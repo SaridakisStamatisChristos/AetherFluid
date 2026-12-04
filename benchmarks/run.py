@@ -74,7 +74,7 @@ def main():
     cpu=platform.processor()
     if sys.platform.startswith("linux") and Path("/proc/cpuinfo").exists():
         cpu=next((x.split(":",1)[1].strip() for x in Path("/proc/cpuinfo").read_text().splitlines() if x.startswith("model name")),cpu)
-    meta={"command":sys.argv,"revision":os.environ.get("GITHUB_SHA"),"platform":platform.platform(),"cpu":cpu,"logical_cores":os.cpu_count(),
+    meta={"command":sys.argv,"revision":os.environ.get("AETHERFLUID_GIT_REVISION") or os.environ.get("GITHUB_SHA"),"platform":platform.platform(),"cpu":cpu,"logical_cores":os.cpu_count(),
           "python":sys.version,"numpy":np.__version__,"scipy":scipy.__version__,"threads":{k:os.environ.get(k) for k in ("OMP_NUM_THREADS","OPENBLAS_NUM_THREADS","MKL_NUM_THREADS")},
           "quick":args.quick,"workloads":rows,"note":"Measured production-kernel batches, excludes frame storage. Peak RSS is cumulative process peak, not isolated incremental memory. No cross-machine speedup claim."}
     write_json(out/"measurements.json",meta)

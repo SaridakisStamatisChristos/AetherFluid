@@ -50,6 +50,6 @@ def main():
             shot=out/f"studio-{width}x{height}.png"
             assert window.grab().save(str(shot))
         window.close()
-        (out/"smoke.json").write_text(json.dumps({"doctor":doctor,"reference":ref,"sdk_cli_equal":True,"exports":artifacts,"revision":os.environ.get("GITHUB_SHA")},indent=2),encoding="utf-8")
+        (out/"smoke.json").write_text(json.dumps({"doctor":doctor,"reference":ref,"sdk_cli_equal":True,"exports":artifacts,"revision":os.environ.get("AETHERFLUID_GIT_REVISION") or os.environ.get("GITHUB_SHA")},indent=2),encoding="utf-8")
 
 if __name__=="__main__":main()

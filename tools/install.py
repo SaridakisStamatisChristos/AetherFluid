@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import platform
 from pathlib import Path
 import shutil
 import subprocess
@@ -36,6 +37,18 @@ def verify_wheelhouse(root):
         if p.is_symlink() or p.parent!=root or sha(p)!=digest:raise SystemExit("wheelhouse checksum mismatch: "+name)
     return entries
 
+def platform_catalog():
+    if platform.machine().lower() not in ("x86_64","amd64") or sys.platform not in ("linux","win32"):
+        raise SystemExit("no qualified wheel lock for this platform")
+    key=f"{sys.platform}-{sys.version_info.major}{sys.version_info.minor}"
+    path=ROOT/"requirements"/"locks"/(key+".json")
+    if not path.is_file():raise SystemExit("no qualified wheel lock for this Python version")
+    raw=json.loads(path.read_text(encoding="utf-8"));entries={}
+    for wheel,digest in raw["wheels"].items():
+        name,version,_,_=parse_wheel_filename(wheel);name=canonicalize_name(name)
+        entries[name]={"name":name,"version":str(version),"wheel":wheel,"sha256":digest,"source":f"https://pypi.org/pypi/{name}/{version}/json"}
+    return entries
+
 def requirements_for(groups,entries):
     rows=[]
     for group in groups:
@@ -53,7 +66,8 @@ def owned(target):
     return not marker.is_symlink() and marker.is_file() and marker.read_text(encoding="utf-8")==MARKER
 
 def install(target,wheelhouse,groups):
-    entries=verify_wheelhouse(wheelhouse)
+    entries=verify_wheelhouse(wheelhouse);catalog=platform_catalog()
+    if any(catalog.get(name)!=e for name,e in entries.items()):raise SystemExit('wheelhouse does not match repository platform lock')
     requirements=requirements_for(groups,entries)
     if not target.exists():
         target.mkdir(exist_ok=False)
@@ -61,7 +75,7 @@ def install(target,wheelhouse,groups):
     if not owned(target):raise SystemExit("refusing unowned .venv")
     py=target/("Scripts/python.exe" if sys.platform=="win32" else "bin/python")
     if not py.is_file():venv.EnvBuilder(with_pip=True).create(target)
-    subprocess.run([str(py),"-c","import sys; assert sys.version_info[:2] in ((3,11),(3,12))"],check=True)
+    subprocess.run([str(py),"-c",f"import sys; assert sys.version_info[:2]=={sys.version_info[:2]!r}, 'venv Python mismatch'"],check=True)
     flags=["--disable-pip-version-check","--only-binary=:all:","--no-index","--find-links",str(wheelhouse.resolve()),"--require-hashes"]
     with tempfile.TemporaryDirectory(prefix="aetherfluid-lock-") as tmp:
         lock=Path(tmp)/"requirements.txt";lock.write_text(requirements,encoding="utf-8")

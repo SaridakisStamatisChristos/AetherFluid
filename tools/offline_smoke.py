@@ -23,7 +23,7 @@ def main():
     out.mkdir(parents=True,exist_ok=True)
     evidence={"uid":uid,"gid":gid,"home":str(home),"outer_network_namespace":outer_net,
               "inner_network_namespace":inner_net,"network_devices":network_devices,
-              "sysfs_interfaces_observed":interfaces,"revision":os.environ.get("GITHUB_SHA"),
+              "sysfs_interfaces_observed":interfaces,"revision":os.environ.get("AETHERFLUID_GIT_REVISION") or os.environ.get("GITHUB_SHA"),
               "full_smoke_completed":False}
     proof=out/"isolation.json"
     proof.write_text(json.dumps(evidence,indent=2),encoding="utf-8")

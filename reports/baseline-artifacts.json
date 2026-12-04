@@ -1,0 +1,33 @@
+{
+  "run": 47409510031,
+  "head": "85e4188e54dedd700e1558bbdd70e702e53f6ab6",
+  "status": "success",
+  "note": "Actual previous CI run and artifact ZIP digests. Native pull_request checkout used a synthetic merge SHA; final workflow explicitly checks out PR head.",
+  "artifacts": [
+    {
+      "id": 15882041001,
+      "name": "native-ubuntu-24.04-py3.11",
+      "sha256": "ba8fba7416c261dd54788f4508efb9dbacdc29e5075ea9664f5ba27147993df7"
+    },
+    {
+      "id": 15881656507,
+      "name": "native-ubuntu-24.04-py3.12",
+      "sha256": "d0039c80ac4a25c29d4a660d21b3664e319a8606672be8fb980a7da026084e33"
+    },
+    {
+      "id": 15881163027,
+      "name": "native-windows-2025-py3.12",
+      "sha256": "b00ad0f956391eeb4fd79eeda25214990389b14c257b3d239492103ec25ab69b"
+    },
+    {
+      "id": 15881051698,
+      "name": "native-windows-2025-py3.11",
+      "sha256": "6dff4f9ed08e13d05b44297a4b02e32e2afa82c01ab2b46b2b61de73190f3577"
+    },
+    {
+      "id": 15880308861,
+      "name": "scientific-qualification",
+      "sha256": "e234a3969b881e248a7622210a70b21018ce7cd86163827dca73db3b3d3e00a4"
+    }
+  ]
+}
