@@ -79,13 +79,15 @@ def sample_velocity(u,v,g,b,xy):
     """Bilinear native-face interpolation; periodic seams wrap, wall traces clamp."""
     def sample(a,x,y,ox,oy,px,py):
         fx=x/g.dx-ox;fy=y/g.dy-oy
-        if px: fx%=a.shape[1]
-        else: fx=np.clip(fx,0,a.shape[1]-1)
-        if py: fy%=a.shape[0]
-        else: fy=np.clip(fy,0,a.shape[0]-1)
-        i=int(np.floor(fx));j=int(np.floor(fy));tx=fx-i;ty=fy-j
-        k=(i+1)%a.shape[1] if px else min(i+1,a.shape[1]-1)
-        l=(j+1)%a.shape[0] if py else min(j+1,a.shape[0]-1)
+        if not px: fx=np.clip(fx,0,a.shape[1]-1)
+        if not py: fy=np.clip(fy,0,a.shape[0]-1)
+        # Apply modulo to integer indices, not to the floating coordinate:
+        # a tiny negative floating remainder may round to exactly n.
+        i0=int(np.floor(fx));j0=int(np.floor(fy));tx=fx-i0;ty=fy-j0
+        i=i0%a.shape[1] if px else i0
+        j=j0%a.shape[0] if py else j0
+        k=(i0+1)%a.shape[1] if px else min(i+1,a.shape[1]-1)
+        l=(j0+1)%a.shape[0] if py else min(j+1,a.shape[0]-1)
         return (1-ty)*((1-tx)*a[j,i]+tx*a[j,k])+ty*((1-tx)*a[l,i]+tx*a[l,k])
     x,y=xy
     a=u[:,:-1] if b.px else u;c=v[:-1,:] if b.py else v

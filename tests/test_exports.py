@@ -39,3 +39,12 @@ def test_video(tmp_path):
     meta=json.loads(path.with_suffix(".mp4.json").read_text())
     assert meta["ffprobe"]["nb_read_frames"]=="90"
     assert meta["ffprobe"]["width"]==1920
+
+def test_roundoff_at_periodic_face():
+    from aetherfluid.viz import sample_velocity
+    from aetherfluid.model import GridSpec,BoundarySpec
+    from aetherfluid.numerics.mac import zeros
+    g=GridSpec(8,8,1.,1.);b=BoundarySpec(True,True)
+    u,v=zeros(g);u.fill(.5)
+    x=np.nextafter(.0625,0.)
+    np.testing.assert_array_equal(sample_velocity(u,v,g,b,(x,.4)),[.5,0.])
