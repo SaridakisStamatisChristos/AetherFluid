@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+[project]
+name = "aetherfluid"
+version = "0.1.0"
+description = "Local CPU finite-volume CFD laboratory"
+requires-python = ">=3.11,<3.14"
+dependencies = ["numpy>=1.26,<3","scipy>=1.13,<2","matplotlib>=3.8,<4"]
+[project.optional-dependencies]
+desktop = ["PySide6>=6.7,<7","pyqtgraph>=0.13,<1"]
+dev = ["pytest>=8,<9","jsonschema>=4,<5","build>=1,<2"]
+[project.scripts]
+aetherfluid = "aetherfluid.cli:main"
+[tool.setuptools.packages.find]
+where = ["src"]
+[tool.pytest.ini_options]
+testpaths = ["tests"]

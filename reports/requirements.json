@@ -1,0 +1,362 @@
+[
+  {
+    "id": "A1",
+    "title": "Repository and dependency baseline",
+    "status": "UNVERIFIED",
+    "scope": "initial"
+  },
+  {
+    "id": "A2",
+    "title": "Typed projects, units and schema",
+    "status": "UNVERIFIED",
+    "scope": "initial"
+  },
+  {
+    "id": "A3",
+    "title": "MAC grid and discrete operator foundation",
+    "status": "UNVERIFIED",
+    "scope": "initial"
+  },
+  {
+    "id": "A4",
+    "title": "Runtime, storage and resource admission",
+    "status": "UNVERIFIED",
+    "scope": "initial"
+  },
+  {
+    "id": "A5",
+    "title": "SDK/CLI vertical slice",
+    "status": "UNVERIFIED",
+    "scope": "initial"
+  },
+  {
+    "id": "B1",
+    "title": "Explicit finite-volume diffusion",
+    "status": "UNVERIFIED",
+    "scope": "initial"
+  },
+  {
+    "id": "B2",
+    "title": "Prescribed-velocity conservative advection",
+    "status": "UNVERIFIED",
+    "scope": "initial"
+  },
+  {
+    "id": "B3",
+    "title": "Coupled advection–diffusion and sources",
+    "status": "UNVERIFIED",
+    "scope": "initial"
+  },
+  {
+    "id": "B4",
+    "title": "Timestep controller and solver diagnostics",
+    "status": "UNVERIFIED",
+    "scope": "initial"
+  },
+  {
+    "id": "B5",
+    "title": "Scalar experiment suite and independent reference",
+    "status": "UNVERIFIED",
+    "scope": "initial"
+  },
+  {
+    "id": "C1",
+    "title": "Pressure Poisson and projection",
+    "status": "UNVERIFIED",
+    "scope": "initial"
+  },
+  {
+    "id": "C2",
+    "title": "Momentum flux and viscosity",
+    "status": "UNVERIFIED",
+    "scope": "initial"
+  },
+  {
+    "id": "C3",
+    "title": "End-to-end flow stepping and passive scalar coupling",
+    "status": "UNVERIFIED",
+    "scope": "initial"
+  },
+  {
+    "id": "C4",
+    "title": "Wall channels, cavity and flow configuration",
+    "status": "UNVERIFIED",
+    "scope": "initial"
+  },
+  {
+    "id": "C5",
+    "title": "Vortex experiments and physical diagnostics",
+    "status": "UNVERIFIED",
+    "scope": "initial"
+  },
+  {
+    "id": "D1",
+    "title": "Analytic reference and manufactured fields",
+    "status": "UNVERIFIED",
+    "scope": "initial"
+  },
+  {
+    "id": "D2",
+    "title": "Convergence and conservation reports",
+    "status": "UNVERIFIED",
+    "scope": "initial"
+  },
+  {
+    "id": "D3",
+    "title": "Published cavity benchmark",
+    "status": "UNVERIFIED",
+    "scope": "initial"
+  },
+  {
+    "id": "D4",
+    "title": "Full experiment catalogue and parameter sweeps",
+    "status": "UNVERIFIED",
+    "scope": "initial"
+  },
+  {
+    "id": "D5",
+    "title": "Reliability, adversarial science and workload harness",
+    "status": "UNVERIFIED",
+    "scope": "initial"
+  },
+  {
+    "id": "E1",
+    "title": "Workspace, editor and persistence",
+    "status": "UNVERIFIED",
+    "scope": "initial"
+  },
+  {
+    "id": "E2",
+    "title": "Run controller and synchronized timeline",
+    "status": "UNVERIFIED",
+    "scope": "initial"
+  },
+  {
+    "id": "E3",
+    "title": "Field rendering, vectors and contours",
+    "status": "UNVERIFIED",
+    "scope": "initial"
+  },
+  {
+    "id": "E4",
+    "title": "Streamlines, pathlines and comparison dashboards",
+    "status": "UNVERIFIED",
+    "scope": "initial"
+  },
+  {
+    "id": "E5",
+    "title": "UX refinement, accessibility and offline studio smoke",
+    "status": "UNVERIFIED",
+    "scope": "initial"
+  },
+  {
+    "id": "F1",
+    "title": "Publication-grade PNG/SVG",
+    "status": "UNVERIFIED",
+    "scope": "initial"
+  },
+  {
+    "id": "F2",
+    "title": "Timeline and actual MP4 encoding",
+    "status": "UNVERIFIED",
+    "scope": "initial"
+  },
+  {
+    "id": "F3",
+    "title": "Scientific exchange, SDK and CLI closure",
+    "status": "UNVERIFIED",
+    "scope": "initial"
+  },
+  {
+    "id": "F4",
+    "title": "Installation, distribution and documentation",
+    "status": "UNVERIFIED",
+    "scope": "initial"
+  },
+  {
+    "id": "F5",
+    "title": "Release integration and evidence closure",
+    "status": "UNVERIFIED",
+    "scope": "initial"
+  },
+  {
+    "id": "G1",
+    "title": "Bounded second-order scalar transport",
+    "status": "UNVERIFIED",
+    "scope": "expansion"
+  },
+  {
+    "id": "G2",
+    "title": "Geometry, imported meshes and topology validation",
+    "status": "UNVERIFIED",
+    "scope": "expansion"
+  },
+  {
+    "id": "G3",
+    "title": "Static masked-domain pressure and momentum",
+    "status": "UNVERIFIED",
+    "scope": "expansion"
+  },
+  {
+    "id": "G4",
+    "title": "Three-dimensional structured incompressible core",
+    "status": "UNVERIFIED",
+    "scope": "expansion"
+  },
+  {
+    "id": "G5",
+    "title": "3D scientific field viewer and volume exports",
+    "status": "UNVERIFIED",
+    "scope": "expansion"
+  },
+  {
+    "id": "H1",
+    "title": "Fast pressure solver alternatives",
+    "status": "UNVERIFIED",
+    "scope": "expansion"
+  },
+  {
+    "id": "H2",
+    "title": "Higher-order temporal projection",
+    "status": "UNVERIFIED",
+    "scope": "expansion"
+  },
+  {
+    "id": "H3",
+    "title": "High-order periodic spectral reference",
+    "status": "UNVERIFIED",
+    "scope": "expansion"
+  },
+  {
+    "id": "H4",
+    "title": "Unstructured scalar finite volumes",
+    "status": "UNVERIFIED",
+    "scope": "expansion"
+  },
+  {
+    "id": "H5",
+    "title": "External incompressible CFD adapter",
+    "status": "UNVERIFIED",
+    "scope": "expansion"
+  },
+  {
+    "id": "I1",
+    "title": "Thermal diffusion and energy accounting",
+    "status": "UNVERIFIED",
+    "scope": "expansion"
+  },
+  {
+    "id": "I2",
+    "title": "Boussinesq buoyancy",
+    "status": "UNVERIFIED",
+    "scope": "expansion"
+  },
+  {
+    "id": "I3",
+    "title": "One-dimensional compressible Euler solver",
+    "status": "UNVERIFIED",
+    "scope": "expansion"
+  },
+  {
+    "id": "I4",
+    "title": "Higher-resolution compressible transport",
+    "status": "UNVERIFIED",
+    "scope": "expansion"
+  },
+  {
+    "id": "I5",
+    "title": "Thermal/compressible experiment studio",
+    "status": "UNVERIFIED",
+    "scope": "expansion"
+  },
+  {
+    "id": "J1",
+    "title": "Conservative interface transport",
+    "status": "UNVERIFIED",
+    "scope": "expansion"
+  },
+  {
+    "id": "J2",
+    "title": "Variable-density two-phase flow and surface tension",
+    "status": "UNVERIFIED",
+    "scope": "expansion"
+  },
+  {
+    "id": "J3",
+    "title": "Turbulence-model research adapter",
+    "status": "UNVERIFIED",
+    "scope": "expansion"
+  },
+  {
+    "id": "J4",
+    "title": "LES and turbulence diagnostics",
+    "status": "UNVERIFIED",
+    "scope": "expansion"
+  },
+  {
+    "id": "J5",
+    "title": "External compressible and verification suite",
+    "status": "UNVERIFIED",
+    "scope": "expansion"
+  },
+  {
+    "id": "K1",
+    "title": "AetherGrid coupling and field exchange",
+    "status": "UNVERIFIED",
+    "scope": "expansion"
+  },
+  {
+    "id": "K2",
+    "title": "AetherMathStudio and AetherPhysics scientific bridges",
+    "status": "UNVERIFIED",
+    "scope": "expansion"
+  },
+  {
+    "id": "K3",
+    "title": "Inverse parameter identification and uncertainty",
+    "status": "UNVERIFIED",
+    "scope": "expansion"
+  },
+  {
+    "id": "K4",
+    "title": "Advanced scientific film and composition",
+    "status": "UNVERIFIED",
+    "scope": "expansion"
+  },
+  {
+    "id": "K5",
+    "title": "AetherScholar research package and batch automation",
+    "status": "UNVERIFIED",
+    "scope": "expansion"
+  },
+  {
+    "id": "L1",
+    "title": "Profile-guided CPU acceleration",
+    "status": "UNVERIFIED",
+    "scope": "expansion"
+  },
+  {
+    "id": "L2",
+    "title": "Optional GPU backend",
+    "status": "UNVERIFIED",
+    "scope": "expansion"
+  },
+  {
+    "id": "L3",
+    "title": "Large data, checkpointing and reproducible scaling",
+    "status": "UNVERIFIED",
+    "scope": "expansion"
+  },
+  {
+    "id": "L4",
+    "title": "Independent scientific assurance and uncertainty audit",
+    "status": "UNVERIFIED",
+    "scope": "expansion"
+  },
+  {
+    "id": "L5",
+    "title": "Advanced release, portability and closure",
+    "status": "UNVERIFIED",
+    "scope": "expansion"
+  }
+]
