@@ -1,0 +1,113 @@
+{
+  "qualified_revision": "d2f6640172780c2033dabf577f7ec614865e5746",
+  "release_candidate": "1.0.0rc1",
+  "qualification_run": 47430775211,
+  "scoped_run": 47430775200,
+  "conclusion": "success",
+  "native_tests_per_lane": 110,
+  "artifacts": [
+    {
+      "id": 15893307833,
+      "name": "native-windows-2025-py3.11",
+      "sha256": "612eaeddfed7acb5bb04219070e338a1263f374a086dbe98aa6c371e4b6f0ed2",
+      "download_verified": false
+    },
+    {
+      "id": 15893098851,
+      "name": "scientific-qualification",
+      "sha256": "ccf3a801cd55e7005f857ca82ff755f93febc0a84ed7fbfa06117526f58841c4",
+      "download_verified": true
+    },
+    {
+      "id": 15892902855,
+      "name": "native-ubuntu-24.04-py3.11",
+      "sha256": "e769dfe802413f398a502265273947a0cc787a89933392722ab62e9bd58e51a1",
+      "download_verified": false
+    },
+    {
+      "id": 15891708035,
+      "name": "native-ubuntu-24.04-py3.12",
+      "sha256": "bc85898456d4bd1b18ec5ca2a2c5f7ff4d68046b398dc32b0fadae77a0c06656",
+      "download_verified": true
+    },
+    {
+      "id": 15891233632,
+      "name": "native-windows-2025-py3.12",
+      "sha256": "caceb1ecefbf7085055bf8199c5389099fa4705e571bceffe0bf1bdb139ac1b7",
+      "download_verified": true
+    }
+  ],
+  "desktop_review": {
+    "captures": 12,
+    "platforms": [
+      "Ubuntu",
+      "Windows"
+    ],
+    "resolutions": [
+      "1280x720",
+      "1920x1080"
+    ],
+    "cases": [
+      "vortex-dye",
+      "cavity",
+      "closed-dye"
+    ],
+    "observations": "All dimensions correct and readable text; contact sheet inspected. 720p plot area relatively small."
+  },
+  "cavity": {
+    "Re": 100,
+    "grid": [
+      128,
+      128
+    ],
+    "time_s": 30,
+    "steady_first_s": 15.701762490745713,
+    "steady_consecutive": 29812,
+    "rms_u": 0.0023104331924588685,
+    "rms_v": 0.0035602054065107295,
+    "max_u": 0.005281466934811417,
+    "max_v": 0.007071617694923843,
+    "rms_limit": 0.035,
+    "max_limit": 0.08,
+    "passed": true
+  },
+  "W4": {
+    "ubuntu": {
+      "fps": 28.717360499222792,
+      "p95_ms": 1.0364049999893152,
+      "target_met": true
+    },
+    "windows": {
+      "fps": 18.937733121719184,
+      "p95_ms": 27.006414999971174,
+      "target_met": false
+    },
+    "target_fps": 20,
+    "target_p95_ms": 100,
+    "method": "offscreen event loop, not display presentation"
+  },
+  "W5": {
+    "ubuntu": {
+      "seconds": 3.712949528000024,
+      "peak_parent_rss_bytes": 349106176
+    },
+    "windows": {
+      "seconds": 5.645948599999997,
+      "peak_parent_rss_bytes": null
+    },
+    "decoded_frames": 90,
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "method": "single demo; excludes encoder child memory"
+  },
+  "limitations": [
+    "Windows W4 below target on hosted runner",
+    "Windows W5 RSS unavailable",
+    "physical reference hardware unqualified",
+    "Windows OS-level network isolation unverified",
+    "third-party binary and reference redistribution review open",
+    "A–F ledger remains partial; G–L future work"
+  ],
+  "note": "Evidence applies to qualified code revision, not the subsequent version/README/license metadata commit."
+}

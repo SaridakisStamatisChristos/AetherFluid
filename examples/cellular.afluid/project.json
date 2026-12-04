@@ -1,0 +1,79 @@
+{
+  "schema_version": "1.0.0",
+  "id": "cellular",
+  "title": "Periodic cellular flow",
+  "model": "scalar_2d",
+  "grid": {
+    "nx": 64,
+    "ny": 64,
+    "lx_m": 6.283185307179586,
+    "ly_m": 6.283185307179586
+  },
+  "boundary": {
+    "left": {
+      "kind": "periodic"
+    },
+    "right": {
+      "kind": "periodic"
+    },
+    "bottom": {
+      "kind": "periodic"
+    },
+    "top": {
+      "kind": "periodic"
+    }
+  },
+  "scalars": [
+    {
+      "id": "dye",
+      "unit": "1",
+      "diffusivity_m2_s": 0,
+      "initial": {
+        "kind": "gaussian",
+        "center_m": [
+          2.199114857512855,
+          3.7699111843077517
+        ],
+        "sigma_m": 0.5026548245743669,
+        "periodic": true
+      },
+      "boundary": {
+        "left": {
+          "kind": "periodic"
+        },
+        "right": {
+          "kind": "periodic"
+        },
+        "bottom": {
+          "kind": "periodic"
+        },
+        "top": {
+          "kind": "periodic"
+        }
+      },
+      "source": {
+        "kind": "none"
+      }
+    }
+  ],
+  "solver": {
+    "method": "scalar_fv",
+    "timestep": {
+      "mode": "adaptive",
+      "max_dt_s": 0.01,
+      "safety": 0.5
+    }
+  },
+  "run": {
+    "duration_s": 0.5,
+    "sample_period_s": 0.05,
+    "seed": 42
+  },
+  "view": {
+    "field": "dye",
+    "palette": "viridis"
+  },
+  "velocity": {
+    "kind": "taylor_green"
+  }
+}

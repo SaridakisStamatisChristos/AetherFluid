@@ -1,0 +1,141 @@
+name: Release qualification
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: qualification-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  AETHERFLUID_GIT_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+  OMP_NUM_THREADS: "1"
+  OPENBLAS_NUM_THREADS: "1"
+  MKL_NUM_THREADS: "1"
+  QT_QPA_PLATFORM: offscreen
+  MPLBACKEND: Agg
+  PYTHONUTF8: "1"
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+        python: ["3.11", "3.12"]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Native Ubuntu dependencies
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg libegl1 libgl1 libxkbcommon0 libxcb-cursor0
+      - name: Native Windows dependencies
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if (!(Get-Command ffmpeg -ErrorAction SilentlyContinue)) { choco install ffmpeg --yes --no-progress; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE } }
+          ffmpeg -version
+          ffprobe -version
+      - name: Prepare real platform wheelhouse
+        run: python tools/wheelhouse.py wheels
+      - name: Offline native Linux installation
+        if: runner.os == 'Linux'
+        run: |
+          bash ./install.sh --offline-wheelhouse wheels --dev
+          bash ./aether.sh doctor --json
+          echo "AFPY=$PWD/.venv/bin/python" >> "$GITHUB_ENV"
+      - name: Offline native Windows installation
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          powershell -ExecutionPolicy Bypass -File .\install.ps1 -OfflineWheelhouse wheels -Dev
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          .\aether.ps1 doctor --json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "AFPY=$PWD\.venv\Scripts\python.exe" >> $env:GITHUB_ENV
+      - name: Assert exact qualification checkout
+        shell: bash
+        run: test "$(git rev-parse HEAD)" = "$AETHERFLUID_GIT_REVISION"
+      - name: Installed wheel and tests
+        shell: bash
+        run: |
+          "$AFPY" -m build --wheel --no-isolation
+          "$AFPY" -m pip install --no-index --no-deps --force-reinstall dist/*.whl
+          mkdir -p reports-out
+          "$AFPY" -m pytest -ra --junitxml=reports-out/tests.xml
+          "$AFPY" tools/no_skips.py reports-out/tests.xml
+      - name: Native installed package smoke
+        shell: bash
+        run: |
+          "$AFPY" tools/qualification_smoke.py reports-out/smoke
+          "$AFPY" tools/provenance.py reports-out/provenance
+          cp wheels/sha256.json reports-out/wheelhouse-sha256.json
+          cp wheels/lock.json reports-out/wheelhouse-lock.json
+          cp wheels/requirements-lock.txt reports-out/requirements-lock.txt
+      - name: Native desktop workload and demo
+        if: matrix.python == '3.12'
+        shell: bash
+        run: '"$AFPY" tools/desktop_qualification.py reports-out/desktop'
+      - name: Network-isolated Ubuntu runtime smoke
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          # sudo changes HOME to /root even when unshare drops privileges.
+          # Use a fresh runner-owned home and verify the actual isolation boundary.
+          offline_home="$(mktemp -d "$RUNNER_TEMP/aetherfluid-offline.XXXXXX")"
+          outer_net="$(readlink /proc/self/ns/net)"
+          runner_uid="$(id -u)"
+          runner_gid="$(id -g)"
+          sudo unshare --net --setgid "$runner_gid" --setuid "$runner_uid" -- env \
+            HOME="$offline_home" XDG_CACHE_HOME="$offline_home/.cache" \
+            MPLCONFIGDIR="$offline_home/.cache/matplotlib" PATH="$PATH" \
+            QT_QPA_PLATFORM=offscreen MPLBACKEND=Agg OMP_NUM_THREADS=1 \
+            OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONUTF8=1 GITHUB_SHA="$GITHUB_SHA" AETHERFLUID_GIT_REVISION="$AETHERFLUID_GIT_REVISION" \
+            "$AFPY" "$PWD/tools/offline_smoke.py" "$PWD/reports-out/offline" "$outer_net" "$runner_uid" "$runner_gid"
+      - name: Exact revision evidence inventory
+        if: always()
+        run: python tools/evidence_manifest.py reports-out
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
+        if: always()
+        with:
+          name: native-${{ matrix.os }}-py${{ matrix.python }}
+          path: |
+            reports-out/
+            dist/
+            wheels/sha256.json
+  science:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.12"
+      - run: test "$(git rev-parse HEAD)" = "$AETHERFLUID_GIT_REVISION"
+      - run: python -m pip install -r requirements/core.txt .
+      - name: Published cavity benchmark
+        run: /usr/bin/time -v -o cavity-time.txt python -m aetherfluid qualify-cavity --output qualification/cavity --nx 128 --duration 30 --json
+      - name: Measure fixed workloads
+        if: always()
+        run: python benchmarks/run.py --output qualification/benchmarks
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
+        if: always()
+        with:
+          name: scientific-qualification
+          path: |
+            qualification/cavity/comparison.json
+            qualification/cavity/*-centerline.csv
+            qualification/cavity/centerlines.png
+            qualification/cavity/run/manifest.json
+            qualification/cavity/run/diagnostics.csv
+            qualification/benchmarks/
+            cavity-time.txt

@@ -1,0 +1,87 @@
+{
+  "schema_version": "1.0.0",
+  "id": "closed-dye",
+  "title": "Closed dye diffusion",
+  "model": "scalar_2d",
+  "grid": {
+    "nx": 64,
+    "ny": 64,
+    "lx_m": 1,
+    "ly_m": 1
+  },
+  "boundary": {
+    "left": {
+      "kind": "wall",
+      "tangential_speed_m_s": 0
+    },
+    "right": {
+      "kind": "wall",
+      "tangential_speed_m_s": 0
+    },
+    "bottom": {
+      "kind": "wall",
+      "tangential_speed_m_s": 0
+    },
+    "top": {
+      "kind": "wall",
+      "tangential_speed_m_s": 0
+    }
+  },
+  "scalars": [
+    {
+      "id": "dye",
+      "unit": "1",
+      "diffusivity_m2_s": 0.02,
+      "initial": {
+        "kind": "gaussian",
+        "center_m": [
+          0.35,
+          0.6
+        ],
+        "sigma_m": 0.08,
+        "periodic": false
+      },
+      "boundary": {
+        "left": {
+          "kind": "neumann",
+          "outward_gradient_per_m": 0
+        },
+        "right": {
+          "kind": "neumann",
+          "outward_gradient_per_m": 0
+        },
+        "bottom": {
+          "kind": "neumann",
+          "outward_gradient_per_m": 0
+        },
+        "top": {
+          "kind": "neumann",
+          "outward_gradient_per_m": 0
+        }
+      },
+      "source": {
+        "kind": "none"
+      }
+    }
+  ],
+  "solver": {
+    "method": "scalar_fv",
+    "timestep": {
+      "mode": "adaptive",
+      "max_dt_s": 0.01,
+      "safety": 0.5
+    }
+  },
+  "run": {
+    "duration_s": 0.5,
+    "sample_period_s": 0.05,
+    "seed": 42
+  },
+  "view": {
+    "field": "dye",
+    "palette": "viridis"
+  },
+  "velocity": {
+    "kind": "zero"
+  }
+}
