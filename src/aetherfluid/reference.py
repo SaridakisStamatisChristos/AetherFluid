@@ -5,7 +5,8 @@ import numpy as np
 from .errors import ValidationError
 from .runtime import frame,run
 from .model import Project
-from .storage import write_json,write_csv
+from .storage import write_json
+from .runtime import write_csv
 
 # Factual Re=100 values independently checked against Ghia et al. (1982),
 # Table I and Table II, and the two transcriptions listed in docs/reference-data.md.

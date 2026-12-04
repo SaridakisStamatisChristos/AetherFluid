@@ -1,0 +1,111 @@
+name: Release qualification
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: qualification-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  OMP_NUM_THREADS: "1"
+  OPENBLAS_NUM_THREADS: "1"
+  MKL_NUM_THREADS: "1"
+  QT_QPA_PLATFORM: offscreen
+  MPLBACKEND: Agg
+  PYTHONUTF8: "1"
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+        python: ["3.11", "3.12"]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Native Ubuntu dependencies
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg libegl1 libgl1 libxkbcommon0 libxcb-cursor0
+      - name: Native Windows dependencies
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if (!(Get-Command ffmpeg -ErrorAction SilentlyContinue)) { choco install ffmpeg --yes --no-progress; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE } }
+          ffmpeg -version
+          ffprobe -version
+      - name: Prepare real platform wheelhouse
+        run: python tools/wheelhouse.py wheels
+      - name: Offline native Linux installation
+        if: runner.os == 'Linux'
+        run: |
+          bash ./install.sh --offline-wheelhouse wheels --dev
+          bash ./aether.sh doctor --json
+          echo "AFPY=$PWD/.venv/bin/python" >> "$GITHUB_ENV"
+      - name: Offline native Windows installation
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          powershell -ExecutionPolicy Bypass -File .\install.ps1 -OfflineWheelhouse wheels -Dev
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          .\aether.ps1 doctor --json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "AFPY=$PWD\.venv\Scripts\python.exe" >> $env:GITHUB_ENV
+      - name: Installed wheel and tests
+        shell: bash
+        run: |
+          "$AFPY" -m build --wheel --no-isolation
+          "$AFPY" -m pip install --no-index --no-deps --force-reinstall dist/*.whl
+          mkdir -p reports-out
+          "$AFPY" -m pytest -ra --junitxml=reports-out/tests.xml
+          "$AFPY" tools/no_skips.py reports-out/tests.xml
+      - name: Native installed package smoke
+        shell: bash
+        run: |
+          "$AFPY" tools/qualification_smoke.py reports-out/smoke
+          "$AFPY" tools/provenance.py reports-out/provenance
+          cp wheels/sha256.json reports-out/wheelhouse-sha256.json
+      - name: Network-isolated Ubuntu runtime smoke
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          sudo unshare --net --setuid "$(id -u)" --setgid "$(id -g)" -- env QT_QPA_PLATFORM=offscreen MPLBACKEND=Agg OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 "$AFPY" "$PWD/tools/qualification_smoke.py" "$PWD/reports-out/offline"
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
+        if: always()
+        with:
+          name: native-${{ matrix.os }}-py${{ matrix.python }}
+          path: |
+            reports-out/
+            dist/
+            wheels/sha256.json
+  science:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements/core.txt .
+      - name: Published cavity benchmark
+        run: python -m aetherfluid qualify-cavity --output qualification/cavity --nx 128 --duration 30 --json
+      - name: Measure fixed workloads
+        if: always()
+        run: python benchmarks/run.py --output qualification/benchmarks
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
+        if: always()
+        with:
+          name: scientific-qualification
+          path: |
+            qualification/cavity/comparison.json
+            qualification/cavity/*-centerline.csv
+            qualification/cavity/centerlines.png
+            qualification/cavity/run/manifest.json
+            qualification/cavity/run/diagnostics.csv
+            qualification/benchmarks/
