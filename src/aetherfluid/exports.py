@@ -120,7 +120,9 @@ def scientific_export(result,path):
         for f in ("project.json","diagnostics.csv","steps.csv","frames/index.json"):
             dst=staging/f;dst.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(result.path/f,dst)
         write_json(staging/"manifest.json",result.manifest)
-        open_run(staging)
+        from .exchange import write_exchange,open_exchange
+        write_exchange(result,staging)
+        open_exchange(staging)
         os.rename(staging,path)
         return path
     finally:

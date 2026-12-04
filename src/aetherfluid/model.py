@@ -23,9 +23,11 @@ def obj(value, path, required=(), defaults=None):
     return {**defaults, **value}
 
 def number(v, path, minimum=None, strict=False):
-    if type(v) not in (int, float) or not math.isfinite(v):
-        fail(path, "expected finite number")
-    v = float(v)
+    if type(v) not in (int,float):
+        fail(path,"expected finite number")
+    try:v=float(v)
+    except OverflowError:fail(path,"number outside float64 range")
+    if not math.isfinite(v):fail(path,"expected finite number")
     if minimum is not None and (v < minimum or strict and v == minimum):
         fail(path, f"outside lower bound {minimum}")
     return v
@@ -150,6 +152,7 @@ def primitive(d,p,scalar=False):
     } if scalar else {
         "rest":{}, "zero":{}, "constant":{"value_m_s":[0.,0.]},
         "taylor_green":{"amplitude_m_s":1.,"mode_x":1,"mode_y":1},
+        "projection_fixture":{"amplitude_m_s":1.,"mode_x":1,"mode_y":1,"potential_amplitude_m2_s":.2,"mean_m_s":[.2,-.1]},
         "couette":{}, "poiseuille":{},
         "shear_layer":{"amplitude_m_s":1.,"perturbation":.01}
     }
@@ -158,7 +161,7 @@ def primitive(d,p,scalar=False):
     for key,v in list(d.items()):
         q=p+"."+key
         if key=="kind": continue
-        if key in ("center_m","size_m","value_m_s"):
+        if key in ("center_m","size_m","value_m_s","mean_m_s"):
             d[key]=pair(v,q)
             if key=="size_m" and min(d[key])<=0: fail(q,"positive sizes required")
         elif key.startswith("mode_"):
@@ -166,7 +169,7 @@ def primitive(d,p,scalar=False):
         elif key=="periodic":
             if type(v) is not bool: fail(q,"expected boolean")
         else: d[key]=number(v,q,0,True) if key in ("sigma_m","radius_m") else number(v,q)
-    if k=="taylor_green" and min(d["mode_x"],d["mode_y"])==0:
+    if k in ("taylor_green","projection_fixture") and min(d["mode_x"],d["mode_y"])==0:
         fail(p,"both Taylor–Green modes must be positive")
     return d
 
@@ -213,7 +216,9 @@ def materialize(d):
         choice(d["velocity"]["kind"],"velocity.kind",("zero","constant","taylor_green"))
         initial=d["velocity"]
     k=initial["kind"]
-    if k in ("taylor_green","shear_layer") and not (bc.px and bc.py): fail("boundary","periodic vortex/shear required")
+    if k in ("taylor_green","shear_layer","projection_fixture") and not (bc.px and bc.py): fail("boundary","periodic vortex/shear required")
+    if k in ("taylor_green","projection_fixture") and (initial["mode_x"]>(grid.nx-1)//2 or initial["mode_y"]>(grid.ny-1)//2):
+        fail("initial","Taylor–Green mode exceeds resolved grid range")
     if k in ("couette","poiseuille") and not (bc.px and not bc.py): fail("boundary","x-periodic channel required")
     if k=="constant":
         u,v=initial["value_m_s"]
@@ -253,8 +258,9 @@ def materialize(d):
     if t["safety"]>.8: fail("solver.timestep.safety","maximum 0.8")
     s["timestep"]=t
     p=obj(s["pressure"],"solver.pressure",(),{"method":"auto","rtol":1e-10,"atol":1e-12,"max_iterations":10000})
-    choice(p["method"],"solver.pressure.method",("auto","fft","cg"))
+    choice(p["method"],"solver.pressure.method",("auto","fft","cg","direct"))
     if p["method"]=="fft" and not (bc.px and bc.py): fail("solver.pressure.method","FFT requires periodic axes")
+    if p["method"]=="direct" and grid.nx*grid.ny>128*128: fail("solver.pressure.method","sparse direct baseline limited to 16384 cells")
     for key in ("rtol","atol"): p[key]=number(p[key],"solver.pressure."+key,0,True)
     integer(p["max_iterations"],"solver.pressure.max_iterations",1,100000)
     s["pressure"]=p;d["solver"]=s
@@ -294,3 +300,28 @@ def validate(project):
     except ValidationError as e:
         p,_,reason=str(e).partition(":")
         return [ValidationIssue(p,reason.strip())]
+
+@dataclass(frozen=True)
+class SolverSpec:
+    method:str
+    precision:str
+    backend:str
+    timestep_mode:str
+    max_dt_s:float
+    safety:float
+    pressure_method:str
+    pressure_rtol:float
+    pressure_atol:float
+    pressure_max_iterations:int
+    @classmethod
+    def from_project(cls,p):
+        s=p.to_dict()["solver"];t=s["timestep"];q=s["pressure"]
+        return cls(s["method"],s["precision"],s["backend"],t["mode"],t["max_dt_s"],t["safety"],q["method"],q["rtol"],q["atol"],q["max_iterations"])
+
+@dataclass(frozen=True)
+class RunOptions:
+    duration_s:float
+    sample_period_s:float
+    seed:int=42
+    @classmethod
+    def from_project(cls,p):return cls(**p.to_dict()["run"])

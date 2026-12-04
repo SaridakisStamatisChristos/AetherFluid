@@ -42,7 +42,7 @@ def experiment(name,**parameters):
        "view":{"field":"vorticity" if is_flow else "dye","palette":"diverging" if is_flow else "viridis"}}
     if is_flow:
         d["fluid"]={"density_kg_m3":1.,"nu_m2_s":.01 if name=="cavity" else .02}
-        k={"couette":"couette","poiseuille":"poiseuille","cavity":"rest","shear-layer":"shear_layer"}.get(name,"taylor_green")
+        k={"couette":"couette","poiseuille":"poiseuille","cavity":"rest","shear-layer":"shear_layer","projection":"projection_fixture"}.get(name,"taylor_green")
         d["initial"]={"kind":k}
         if name=="poiseuille": d["body_force"]={"kind":"constant","value_m_s2":[.16,0.]}
     else:
@@ -83,6 +83,13 @@ def compare(result,reference):
             exact=d["body_force"]["value_m_s2"][0]*g.ly_m**3/(12*d["fluid"]["nu_m2_s"])
             q=float(u[:,0].sum()*g.dy);out.update(flow_rate=q,reference_flow_rate=exact,relative_flow_error=abs(q-exact)/max(abs(exact),1e-14))
         return out
+    if reference=="projection":
+        report=result.manifest.get("initial_projection")
+        if not report:raise ValidationError("run lacks a typed initial projection fixture")
+        return {"reference":reference,**report}
+    if reference=="cavity":
+        from .reference import cavity_report
+        return cavity_report(result)
     # Invariant report only; not an analytic or published benchmark claim.
     a=frame(result,0,"divergence").data;z=frame(result,-1,"divergence").data
     return {"reference":reference,"kind":"invariants_only","time_s":t,"initial_divergence":float(abs(a).max()),"final_divergence":float(abs(z).max())}

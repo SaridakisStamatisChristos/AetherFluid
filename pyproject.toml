@@ -5,11 +5,11 @@ build-backend = "setuptools.build_meta"
 name = "aetherfluid"
 version = "0.1.0"
 description = "Local CPU finite-volume CFD laboratory"
-requires-python = ">=3.11,<3.14"
-dependencies = ["numpy>=1.26,<3","scipy>=1.13,<2","matplotlib>=3.8,<4"]
+requires-python = ">=3.11,<3.13"
+dependencies = ["numpy==2.2.6","scipy==1.15.3","matplotlib==3.10.3"]
 [project.optional-dependencies]
-desktop = ["PySide6>=6.7,<7","pyqtgraph>=0.13,<1"]
-dev = ["pytest>=8,<9","jsonschema>=4,<5","build>=1,<2"]
+desktop = ["PySide6==6.9.1","pyqtgraph==0.13.7"]
+dev = ["pytest==8.3.5","jsonschema==4.24.0","build==1.2.2.post1"]
 [project.scripts]
 aetherfluid = "aetherfluid.cli:main"
 [tool.setuptools.packages.find]

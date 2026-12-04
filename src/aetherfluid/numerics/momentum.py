@@ -9,13 +9,15 @@ def init_velocity(d,g,b):
     (xu,yu),(xv,yv)=faces(g)
     if k=="constant":
         u.fill(s["value_m_s"][0]);v.fill(s["value_m_s"][1])
-    elif k=="taylor_green":
+    elif k in ("taylor_green","projection_fixture"):
         kx=2*np.pi*s["mode_x"]/g.lx_m;ky=2*np.pi*s["mode_y"]/g.ly_m
         x,y=np.meshgrid(np.arange(g.nx+1)*g.dx,np.arange(g.ny+1)*g.dy)
         # Discrete streamfunction curl; scale u to exact native-face amplitude.
         psi=s["amplitude_m_s"]*np.sin(kx*x)*np.sin(ky*y)/(2*np.sin(ky*g.dy/2)/g.dy)
         psi[:,-1]=psi[:,0];psi[-1,:]=psi[0,:]
         u,v=curl_streamfunction(psi,g,b)
+        if k=="projection_fixture":
+            u+=s["mean_m_s"][0];v+=s["mean_m_s"][1]
     elif k=="couette":
         bottom,top=b.tangential[2:]
         u[:]=bottom+(top-bottom)*yu/g.ly_m

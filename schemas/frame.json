@@ -82,6 +82,11 @@
         ],
         "additionalProperties": false
       }
+    },
+    "steady_count": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100000
     }
   },
   "required": [

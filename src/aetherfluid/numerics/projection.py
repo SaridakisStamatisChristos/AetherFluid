@@ -2,7 +2,7 @@
 from functools import lru_cache
 import numpy as np
 from scipy import sparse
-from scipy.sparse.linalg import cg
+from scipy.sparse.linalg import cg,splu
 from .mac import divergence,gradient,laplacian,neg_laplacian_matrix,constrain,assert_velocity
 from ..errors import NumericalError, Cancelled
 
@@ -10,6 +10,12 @@ from ..errors import NumericalError, Cancelled
 def system(g,b):
     a=neg_laplacian_matrix(g,b)[1:,1:].tocsr()
     return a,sparse.diags(1/a.diagonal(),format="csr")
+
+@lru_cache(maxsize=2)
+def direct_system(g,b):
+    if g.nx*g.ny>128*128:raise NumericalError("sparse direct grid exceeds 16384-cell cap")
+    a,_=system(g,b)
+    return splu(a.tocsc())
 
 def project(u,v,g,b,rho,dt,settings,cancel=None):
     assert_velocity(u,v,g,b)
@@ -30,6 +36,11 @@ def project(u,v,g,b,rho,dt,settings,cancel=None):
         rhs_hat=np.fft.fft2(rhs);lam[0,0]=1.;rhs_hat[0,0]=0
         p=np.fft.ifft2(rhs_hat/lam).real
         method="fft"
+    elif method=="direct":
+        if cancel and cancel():raise Cancelled("pressure solve cancelled")
+        solution=direct_system(g,b).solve(-rhs.ravel()[1:])
+        p=np.concatenate(([0.],solution)).reshape(div.shape)
+        iters=1
     else:
         a,m=system(g,b)
         def iteration(_):

@@ -15,7 +15,7 @@ import scipy
 from .model import Project,BoundarySpec,load_project
 from .errors import NumericalError,ResourceError,Cancelled,StorageError
 from .storage import atomic,write_json,read_json,write_array,read_array,confined
-from .numerics.mac import divergence,energy,vorticity,cell_velocity,assert_velocity
+from .numerics.mac import divergence,energy,vorticity,cell_velocity,assert_velocity,gradient,coordinates,face_inner
 from .numerics.transport import initial_scalar,source_array,outgoing_rate,scalar_step
 from .numerics.momentum import init_velocity,momentum_rhs,predictor
 from .numerics.projection import project as pressure_project
@@ -27,6 +27,11 @@ class Limits:
     output_bytes:int=2*1024**3
     max_steps:int=100000
     max_frames:int=2000
+    def __post_init__(self):
+        if any(type(x) is not int or x<=0 for x in (self.working_bytes,self.output_bytes,self.max_steps,self.max_frames)):
+            raise ResourceError("positive integer limits required")
+        if self.max_frames>2000 or self.max_steps>100000:
+            raise ResourceError("initial format caps frames at 2000 and steps at 100000")
 
 @dataclass(frozen=True)
 class ResourceEstimate:
@@ -72,19 +77,21 @@ def estimate(project,limits=None):
     ratio=T/period
     step_ratio=T/d["solver"]["timestep"]["max_dt_s"]
     if not math.isfinite(ratio) or not math.isfinite(step_ratio): raise ResourceError("unbounded time schedule")
-    frames=math.ceil(ratio-1e-12)+1
+    frames=max(2,math.ceil(ratio-1e-12)+1)
     minimum_steps=max(math.ceil(step_ratio),frames-1)
     # Include sparse pressure workspace, temporaries, snapshots and headless rendering buffers.
-    working=n*8*(100+8*s)+1920*1080*16
-    per_frame=8*((s+7)*n+g.nx+g.ny)+4096
-    output=frames*per_frame+limits.max_steps*256+1024*1024
+    # Python diagnostic rows, conservative sparse fill allowance and rendering buffers.
+    direct=d["solver"]["pressure"]["method"]=="direct"
+    working=n*8*(256 if direct else 100)+n*8*8*s+1920*1080*16+limits.max_steps*(1024+1024*s)
+    per_frame=8*((s+7)*n+g.nx+g.ny)+8192
+    output=frames*per_frame+limits.max_steps*(512+512*s)+1024*1024
     q=ResourceEstimate(working,output,frames,minimum_steps)
     if working>limits.working_bytes or output>limits.output_bytes or frames>limits.max_frames or minimum_steps>limits.max_steps:
         raise ResourceError(f"resource admission rejected: {q}")
     return q
 
 def schedule(T,period):
-    n=math.ceil(T/period-1e-12)
+    n=max(1,math.ceil(T/period-1e-12))
     return [0.]+[i*period for i in range(1,n) if i*period<T]+[T]
 
 def units(d):
@@ -128,6 +135,7 @@ def open_run(path):
                 loc,unit=expected[key]
                 if (entry["location"],entry["unit"])!=(loc,unit) or tuple(entry["shape"])!=shapes(p.grid,loc):
                     raise StorageError("field location, units or shape mismatch")
+                if entry["path"]!=f"frames/{i:06d}/{key}.npy":raise StorageError("noncanonical field path")
                 confined(path,entry["path"])
         return RunResult(path,json.dumps(m,allow_nan=False))
     except (OSError,KeyError,TypeError,ValueError) as e: raise StorageError(str(e)) from e
@@ -137,7 +145,7 @@ def frame(result,index,field):
     try: f=m["frames"][index];e=f["fields"][field]
     except (IndexError,KeyError) as ex: raise StorageError("unknown field or frame") from ex
     try: a=read_array(result.path,e,shapes(g,e["location"]))
-    except (OSError,ValueError,KeyError,TypeError) as ex: raise StorageError(str(ex)) from ex
+    except (OSError,ValueError,KeyError,TypeError,EOFError) as ex: raise StorageError(str(ex)) from ex
     return FieldFrame(field,f["time_s"],e["location"],e["unit"],a)
 
 def frame_hash(frames):
@@ -149,6 +157,21 @@ def write_csv(path,rows):
     writer=csv.DictWriter(stream,fieldnames=keys);writer.writeheader();writer.writerows(rows)
     atomic(path,lambda f:f.write(stream.getvalue().encode("utf-8")))
 
+def projection_preview(project):
+    d=project.to_dict();g=project.grid;b=BoundarySpec.from_dict(d["boundary"])
+    if d.get("initial",{}).get("kind")!="projection_fixture":
+        raise NumericalError("projection preview requires typed synthetic projection_fixture")
+    spec=d["initial"];u,v=init_velocity(d,g,b)
+    x,y=coordinates(g)
+    phi=spec["potential_amplitude_m2_s"]*np.cos(2*np.pi*(x/g.lx_m+y/g.ly_m))
+    a,c=gradient(phi,g,b);raw_u=u+a;raw_v=v+c
+    un,vn,_,stats=pressure_project(raw_u,raw_v,g,b,1.,1.,d["solver"]["pressure"])
+    stats.update({"input_divergence_linf":float(abs(divergence(raw_u,raw_v,g)).max()),
+                  "relative_solenoidal_recovery":float(np.sqrt(face_inner(un-u,vn-v,un-u,vn-v,g,b)/max(face_inner(u,v,u,v,g,b),1e-28))),
+                  "mean_u_before":float(raw_u[:,:-1].mean()),"mean_u_after":float(un[:,:-1].mean()),
+                  "mean_v_before":float(raw_v[:-1,:].mean()),"mean_v_after":float(vn[:-1,:].mean())})
+    return un,vn,stats
+
 def run(project,*,output,on_progress=None,cancel=None,limits=None,pause=None,_resume=None):
     if not isinstance(project,Project): project=Project.from_dict(project)
     limits=limits or Limits()
@@ -156,14 +179,18 @@ def run(project,*,output,on_progress=None,cancel=None,limits=None,pause=None,_re
     d=project.to_dict();g=project.grid;b=BoundarySpec.from_dict(d["boundary"])
     fluid=d.get("fluid",{"density_kg_m3":1.,"nu_m2_s":0.})
     rho=fluid["density_kg_m3"];nu=fluid["nu_m2_s"]
+    initial_projection=None;steady_count=0;first_steady_time=None
     if _resume:
         prior,index=_resume;f=prior.manifest["frames"][index]
         u=frame(prior,index,"u").data.copy();v=frame(prior,index,"v").data.copy()
         p=frame(prior,index,"pressure").data.copy()
         scalars={s["id"]:frame(prior,index,s["id"]).data.copy() for s in d["scalars"]}
-        t=f["time_s"];step=f["step"];previous=f["previous_dt"]
+        t=f["time_s"];step=f["step"];previous=f["previous_dt"];steady_count=f.get("steady_count",0)
     else:
-        u,v=init_velocity(d,g,b);p=np.zeros((g.ny,g.nx))
+        if d.get("initial",{}).get("kind")=="projection_fixture":
+            u,v,initial_projection=projection_preview(project)
+        else:u,v=init_velocity(d,g,b)
+        p=np.zeros((g.ny,g.nx))
         scalars={s["id"]:initial_scalar(s["initial"],g,b) for s in d["scalars"]}
         t=0.;step=0;previous=None
     assert_velocity(u,v,g,b)
@@ -171,6 +198,14 @@ def run(project,*,output,on_progress=None,cancel=None,limits=None,pause=None,_re
         raise NumericalError("initial velocity is not solenoidal")
     if not all(np.isfinite(a).all() for a in scalars.values()): raise NumericalError("nonfinite initial scalar")
     sources={s["id"]:source_array(s["source"],g,b) for s in d["scalars"]}
+    area=g.dx*g.dy
+    initial_mass={k:float(c.sum()*area) for k,c in scalars.items()}
+    source_integrals={k:0. for k in scalars};outflow_integrals={k:0. for k in scalars}
+    # Reference scales declared by the case. Driven cavity uses U_lid and box length.
+    velocity_scale=max(1e-12,max(abs(x) for x in b.tangential),float(np.max(abs(u))),float(np.max(abs(v))))
+    if velocity_scale<1e-10:velocity_scale=1.
+    length_scale=min(g.lx_m,g.ly_m)
+    free_count=g.ny*(g.nx if b.px else g.nx-1)+g.nx*(g.ny if b.py else g.ny-1)
     T=d["run"]["duration_s"];events=schedule(T,d["run"]["sample_period_s"])
     path=Path(output).absolute()
     try: path.mkdir(parents=True,exist_ok=False)
@@ -181,6 +216,9 @@ def run(project,*,output,on_progress=None,cancel=None,limits=None,pause=None,_re
        "environment":{"os":platform.platform(),"machine":platform.machine(),
           "threads":{k:os.environ.get(k) for k in ("OMP_NUM_THREADS","OPENBLAS_NUM_THREADS","MKL_NUM_THREADS")}},
        "seed":d["run"]["seed"],"rng":"PCG64","frames":[],"accepted_dt_s":[],
+       "initial_projection":initial_projection,"pressure_gauge":"zero_mean",
+       "steady_scale":{"velocity_m_s":velocity_scale,"length_m":length_scale,"tolerance":1e-5,"consecutive_steps":100},
+       "diagnostic_definitions":{"energy":"face-weighted kinetic energy per unit depth J/m","enstrophy":"cell-averaged vertex curl, integrated 1/2 omega^2","wall_flux":"net outward volumetric flux per unit depth m2/s","pressure":"nonincremental correction-time approximation Pa","velocity_change_rate":"free-face RMS change per dt scaled by L/U^2"},
        "scope":"2D constant-density Cartesian donor-cell reference; not industrially certified",
        "parent_checkpoint":None if not _resume else {"run_id":prior.manifest["run_id"],"frame":index}}
     rows=[];step_rows=[]
@@ -195,7 +233,7 @@ def run(project,*,output,on_progress=None,cancel=None,limits=None,pause=None,_re
         arrays={"u":u,"v":v,"pressure":p,"speed":np.hypot(uc,vc),"vorticity":vorticity(u,v,g,b),
                 "divergence":divergence(u,v,g),**scalars}
         fields={k:write_array(path,f"frames/{i:06d}/{k}.npy",a,*units(d)[k]) for k,a in arrays.items()}
-        f={"sequence":i,"time_s":t,"step":step,"previous_dt":previous,"fields":fields}
+        f={"sequence":i,"time_s":t,"step":step,"previous_dt":previous,"steady_count":steady_count,"fields":fields}
         m["frames"].append(f);rows.append({"time_s":t,"step":step,**stats})
         persist()
         write_json(path/"checkpoints"/"latest.json",{"schema_version":"1.0.0","frame":i,"run_id":m["run_id"],"project_sha256":project.sha256})
@@ -228,6 +266,18 @@ def run(project,*,output,on_progress=None,cancel=None,limits=None,pause=None,_re
                     un,vn,pn,ps=pressure_project(up,vp,g,b,rho,dt,d["solver"]["pressure"],is_cancelled)
                 else: un,vn,pn,ps=u,v,p,{}
                 stats=diagnostics(un,vn,pn,candidate,g,b,rho,ps)
+                if d["model"]=="incompressible_2d":
+                    change=float(np.sqrt(face_inner(un-u,vn-v,un-u,vn-v,g,b)/(area*free_count))/dt*length_scale/velocity_scale**2)
+                    steady_count=steady_count+1 if change<=1e-5 else 0
+                    if steady_count>=100 and first_steady_time is None:first_steady_time=next_t
+                    stats.update(velocity_change_rate=change,steady_consecutive=steady_count)
+                for key in candidate:
+                    source_integrals[key]+=dt*sd[key+".source_rate"]
+                    outflow_integrals[key]+=dt*sd[key+".outward_flux"]
+                    balance=sd[key+".mass"]-initial_mass[key]-source_integrals[key]+outflow_integrals[key]
+                    if abs(balance)>1e-10*max(1.,abs(initial_mass[key]),abs(source_integrals[key]),abs(outflow_integrals[key])):
+                        raise NumericalError("cumulative scalar budget failed")
+                    sd.update({key+".cumulative_source":source_integrals[key],key+".cumulative_outflow":outflow_integrals[key],key+".cumulative_balance_error":balance})
                 stats.update(sd);stats.update({"dt":dt,"stability_budget":dt*rate,"local_rate":rate,
                     "advective_cfl":dt*(float(np.max(abs(u)))/g.dx+float(np.max(abs(v)))/g.dy)})
                 check_cancel()
@@ -237,6 +287,7 @@ def run(project,*,output,on_progress=None,cancel=None,limits=None,pause=None,_re
                 step_rows.append({"step":step,"time_s":t,**stats})
                 if on_progress: on_progress(Progress(step,t,T,len(m["frames"]),tuple(stats.items())))
             save_frame(stats)
+        m["steady"]={"consecutive":steady_count,"first_steady_time_s":first_steady_time,"qualified":steady_count>=100}
         m["status"]="completed";persist()
         return open_run(path)
     except BaseException as e:
@@ -250,6 +301,20 @@ def resume(checkpoint,*,output,cancel=None,limits=None,on_progress=None):
     path=Path(checkpoint)
     c=read_json(path);prior=open_run(path.parent.parent)
     m=prior.manifest
+    if type(c.get("frame")) is not int or not 0<=c["frame"]<len(m["frames"]):
+        raise StorageError("checkpoint index invalid")
     if c["run_id"]!=m["run_id"] or c["project_sha256"]!=m["project_sha256"]:
         raise StorageError("checkpoint identity mismatch")
     return run(prior.project,output=output,cancel=cancel,limits=limits,on_progress=on_progress,_resume=(prior,c["frame"]))
+
+@dataclass(frozen=True)
+class DiagnosticRecord:
+    time_s:float
+    step:int
+    values:tuple
+def diagnostic_records(result):
+    with (result.path/"diagnostics.csv").open(newline="",encoding="utf-8") as f:
+        for row in csv.DictReader(f):
+            t=float(row.pop("time_s"));step=int(row.pop("step"))
+            values=tuple((k,v) for k,v in row.items() if v!="")
+            yield DiagnosticRecord(t,step,values)

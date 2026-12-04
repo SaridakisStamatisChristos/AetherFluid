@@ -22,12 +22,16 @@ def doctor():
 def parser():
     p=argparse.ArgumentParser(prog="aetherfluid");p.add_argument("--version",action="version",version=__version__)
     sub=p.add_subparsers(dest="cmd",required=True)
-    for name in ("doctor","list-experiments","init","validate","run","inspect","compare","sweep","export","resume","studio","convergence"):
+    for name in ("doctor","list-experiments","init","validate","run","inspect","compare","sweep","export","resume","studio","convergence","projection-preview","qualify-cavity"):
         q=sub.add_parser(name);q.add_argument("--json",action="store_true")
-        if name in ("validate","run","sweep"):q.add_argument("project")
+        if name in ("validate","run","sweep","projection-preview"):q.add_argument("project")
         if name in ("inspect","compare","export"):q.add_argument("run")
-        if name in ("init","run","sweep","export","resume","convergence"):q.add_argument("--output",required=True)
-        if name=="init":q.add_argument("--experiment",choices=NAMES,required=True);q.add_argument("--nx",type=int,default=64)
+        if name in ("init","run","sweep","export","resume","convergence","qualify-cavity"):q.add_argument("--output",required=True)
+        if name=="init":
+            q.add_argument("--experiment",choices=NAMES,required=True);q.add_argument("--nx",type=int,default=64)
+            q.add_argument("--duration",type=float,default=.5);q.add_argument("--sample-period",type=float,default=.05)
+        if name=="qualify-cavity":
+            q.add_argument("--nx",type=int,default=128);q.add_argument("--duration",type=float,default=30.)
         if name=="compare":q.add_argument("--reference",required=True,choices=NAMES)
         if name=="sweep":q.add_argument("--param",required=True);q.add_argument("--values",required=True)
         if name=="export":
@@ -48,7 +52,7 @@ def main(argv=None):
         elif a.cmd=="list-experiments":out=list(NAMES)
         elif a.cmd=="init":
             path=Path(a.output);path.mkdir(parents=True,exist_ok=False)
-            p=experiment(a.experiment,nx=a.nx);write_json(path/"project.json",p.to_dict());out={"path":str(path),"sha256":p.sha256}
+            p=experiment(a.experiment,nx=a.nx,duration_s=a.duration,sample_period_s=a.sample_period);write_json(path/"project.json",p.to_dict());out={"path":str(path),"sha256":p.sha256}
         elif a.cmd=="validate":
             p=load_project(a.project);out={"valid":True,"sha256":p.sha256,"estimate":asdict(estimate(p))}
         elif a.cmd=="run":
@@ -62,6 +66,15 @@ def main(argv=None):
         elif a.cmd=="resume":
             r=resume(a.checkpoint,output=a.output);out={"path":str(r.path),"status":r.status,"frames":len(r.times)}
         elif a.cmd=="convergence":out=convergence(a.experiment,output=a.output)
+        elif a.cmd=="projection-preview":
+            from .runtime import projection_preview
+            _,_,out=projection_preview(load_project(a.project))
+        elif a.cmd=="qualify-cavity":
+            from .reference import qualify_cavity
+            out=qualify_cavity(a.output,a.nx,a.duration)
+            if not out["passed"]:
+                from .errors import VerificationError
+                raise VerificationError("cavity qualification failed; raw results retained")
         elif a.cmd=="export":
             from .exports import export,Timeline
             from .viz import View
