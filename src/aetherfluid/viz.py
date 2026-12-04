@@ -16,6 +16,8 @@ class View:
     contours:bool=False
     streamlines:bool=False
     caption:str=""
+    pathlines:bool=False
+    particles:bool=False
 
 def cell_field(result,index,name):
     f=frame(result,index,name)
@@ -66,6 +68,27 @@ def scene(result,index,view,limits=None,figure=None):
                 ax.quiverkey(q,.9,1.025,speed,f"{speed:.3g} m/s",coordinates="axes",labelpos="W")
         if view.streamlines and np.any(u*u+v*v>0):
             ax.streamplot(x,y,u,v,color="white",density=.8,linewidth=.7,arrowsize=.7)
+    if view.pathlines or view.particles:
+        # Seed physical trajectories at the first stored time; do not connect
+        # wrapped points across the full domain. No solver state is modified.
+        duration=t-result.times[0]
+        if duration>0:
+            speeds=result.manifest.get("field_ranges",{}).get("speed",[0.,0.])
+            vmax=max(float(speeds[1]),1e-12)
+            dt=min(duration/20,min(g.dx,g.dy)/(4*vmax))
+            if duration/dt>2000:
+                raise ValidationError("trajectory overlay exceeds 2000-step display budget")
+            for sx in (.2,.5,.8):
+                for sy in (.2,.5,.8):
+                    tr=trajectory(result,(sx*g.lx_m,sy*g.ly_m),duration=duration,dt=dt,pathline=True,max_steps=2001)
+                    if view.pathlines:
+                        jumps=np.where(np.any(abs(np.diff(tr,axis=0))>np.array([g.lx_m,g.ly_m])/2,axis=1))[0]+1
+                        for segment in np.split(tr,jumps):
+                            ax.plot(segment[:,0],segment[:,1],color="#f4cf55",linewidth=1.1)
+                    if view.particles:ax.scatter(*tr[-1],s=22,c="#f4cf55",edgecolors="black",linewidths=.5,zorder=6)
+        elif view.particles:
+            ax.scatter([sx*g.lx_m for sx in (.2,.5,.8) for sy in (.2,.5,.8)],
+                       [sy*g.ly_m for sx in (.2,.5,.8) for sy in (.2,.5,.8)],s=22,c="#f4cf55",edgecolors="black")
     if view.contours and float(np.ptp(a))>0:
         ax.contour(x,y,a,levels=8,colors="black",linewidths=.5,alpha=.65)
     ax.set(xlabel="x [m]",ylabel="y [m]",xlim=(0,g.lx_m),ylim=(0,g.ly_m),
@@ -102,7 +125,7 @@ def trajectory(result,start,*,index=0,duration=1.,dt=.01,pathline=False,max_step
     cache={}
     def fields(i):
         if i not in cache:
-            cache.clear()
+            if len(cache)>=3:cache.pop(next(iter(cache)))
             cache[i]=(frame(result,i,"u").data,frame(result,i,"v").data)
         return cache[i]
     if not pathline: frozen=fields(index)

@@ -1,0 +1,60 @@
+{
+  "schema_version": "1.0.0",
+  "id": "poiseuille",
+  "title": "Plane Poiseuille",
+  "model": "incompressible_2d",
+  "grid": {
+    "nx": 64,
+    "ny": 64,
+    "lx_m": 1,
+    "ly_m": 1
+  },
+  "boundary": {
+    "left": {
+      "kind": "periodic"
+    },
+    "right": {
+      "kind": "periodic"
+    },
+    "bottom": {
+      "kind": "wall",
+      "tangential_speed_m_s": 0
+    },
+    "top": {
+      "kind": "wall",
+      "tangential_speed_m_s": 0
+    }
+  },
+  "scalars": [],
+  "solver": {
+    "method": "mac_donor_projection",
+    "timestep": {
+      "mode": "adaptive",
+      "max_dt_s": 0.01,
+      "safety": 0.5
+    }
+  },
+  "run": {
+    "duration_s": 0.5,
+    "sample_period_s": 0.05,
+    "seed": 42
+  },
+  "view": {
+    "field": "vorticity",
+    "palette": "diverging"
+  },
+  "fluid": {
+    "density_kg_m3": 1,
+    "nu_m2_s": 0.02
+  },
+  "initial": {
+    "kind": "poiseuille"
+  },
+  "body_force": {
+    "kind": "constant",
+    "value_m_s2": [
+      0.16,
+      0
+    ]
+  }
+}

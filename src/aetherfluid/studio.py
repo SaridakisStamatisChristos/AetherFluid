@@ -111,18 +111,21 @@ def create_window(path=None):
             self.lo=QDoubleSpinBox();self.hi=QDoubleSpinBox()
             for s in (self.lo,self.hi):s.setRange(-1e9,1e9);s.setDecimals(6)
             self.lo.setValue(-1.);self.hi.setValue(1.)
-            self.vector=QCheckBox("Vectors");self.contour=QCheckBox("Contours");self.stream=QCheckBox("Streamlines")
-            for name,w in (("Field",self.field),("Palette",self.palette),("Range",self.range_mode),("",self.lo),("",self.hi),("",self.vector),("",self.contour),("",self.stream)):
+            self.vector=QCheckBox("Vectors");self.contour=QCheckBox("Contours");self.stream=QCheckBox("Streamlines");self.pathlines=QCheckBox("Pathlines");self.particles=QCheckBox("Particles")
+            for name,w in (("Field",self.field),("Palette",self.palette),("Range",self.range_mode),("",self.lo),("",self.hi)):
                 if name:control.addWidget(QLabel(name))
                 control.addWidget(w)
             cv.addLayout(control)
+            overlays=QHBoxLayout()
+            for w in (self.vector,self.contour,self.stream,self.pathlines,self.particles):overlays.addWidget(w)
+            overlays.addStretch();cv.addLayout(overlays)
             self.figure=Figure(layout="constrained");self.canvas=FigureCanvasQTAgg(self.figure);self.nav=NavigationToolbar2QT(self.canvas,self)
             cv.addWidget(self.nav);cv.addWidget(self.canvas,1)
             self.canvas.mpl_connect("button_press_event",self.on_probe)
             self.probe_label=QLabel("Click field to inspect a cell.");cv.addWidget(self.probe_label)
             self.setCentralWidget(central)
             for w in (self.field,self.palette,self.range_mode):w.currentIndexChanged.connect(self.render)
-            for w in (self.vector,self.contour,self.stream):w.toggled.connect(self.render)
+            for w in (self.vector,self.contour,self.stream,self.pathlines,self.particles):w.toggled.connect(self.render)
             for w in (self.lo,self.hi):w.valueChanged.connect(self.render)
             bottom=QWidget();bv=QVBoxLayout(bottom)
             line=QHBoxLayout();self.play=QPushButton("Play");self.play.clicked.connect(self.toggle_play);line.addWidget(self.play)
@@ -215,7 +218,8 @@ def create_window(path=None):
             else:self.progress.setValue(1000);self.statusBar().showMessage("Completed")
         def attach(self,result):
             self.result=result;self.range_cache.clear()
-            self.histories.append(result.path);self.history.addItem(f"{result.project.to_dict()['title']} · {result.status} · {result.manifest['run_id'][:8]}")
+            if result.path not in self.histories:
+                self.histories.append(result.path);self.history.addItem(f"{result.project.to_dict()['title']} · {result.status} · {result.manifest['run_id'][:8]}")
             self.field.blockSignals(True);self.field.clear();self.field.addItems(list(result.manifest["frames"][0]["fields"]))
             v=result.project.to_dict()["view"];self.field.setCurrentText(v["field"]);self.field.blockSignals(False)
             self.palette.setCurrentText(v["palette"]);self.range_mode.setCurrentText(v["range_mode"])
@@ -236,7 +240,7 @@ def create_window(path=None):
                 except (OSError,FluidError,ValueError) as e:self.error(e)
         def view(self):
             return View(self.field.currentText(),self.palette.currentText(),self.range_mode.currentText(),
-                        (self.lo.value(),self.hi.value()),self.vector.isChecked(),self.contour.isChecked(),self.stream.isChecked())
+                        (self.lo.value(),self.hi.value()),self.vector.isChecked(),self.contour.isChecked(),self.stream.isChecked(),pathlines=self.pathlines.isChecked(),particles=self.particles.isChecked())
         def render(self,*_):
             if not self.result or not self.field.currentText():return
             try:

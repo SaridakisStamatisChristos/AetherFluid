@@ -2,182 +2,240 @@
   {
     "id": "A1",
     "title": "Repository and dependency baseline",
-    "status": "UNVERIFIED",
-    "scope": "initial"
+    "status": "PARTIAL",
+    "scope": "initial",
+    "evidence_revision": "3e042a842dcbd59bce4e23cce8f2cc91001ddb47",
+    "evidence": "Earlier scoped Ubuntu run 47368860347: 42 passing tests; not a complete or current-head gate. See qualification-status.md."
   },
   {
     "id": "A2",
     "title": "Typed projects, units and schema",
-    "status": "UNVERIFIED",
-    "scope": "initial"
+    "status": "PARTIAL",
+    "scope": "initial",
+    "evidence_revision": "3e042a842dcbd59bce4e23cce8f2cc91001ddb47",
+    "evidence": "Earlier scoped Ubuntu run 47368860347: 42 passing tests; not a complete or current-head gate. See qualification-status.md."
   },
   {
     "id": "A3",
     "title": "MAC grid and discrete operator foundation",
-    "status": "UNVERIFIED",
-    "scope": "initial"
+    "status": "PARTIAL",
+    "scope": "initial",
+    "evidence_revision": "3e042a842dcbd59bce4e23cce8f2cc91001ddb47",
+    "evidence": "Earlier scoped Ubuntu run 47368860347: 42 passing tests; not a complete or current-head gate. See qualification-status.md."
   },
   {
     "id": "A4",
     "title": "Runtime, storage and resource admission",
-    "status": "UNVERIFIED",
-    "scope": "initial"
+    "status": "PARTIAL",
+    "scope": "initial",
+    "evidence_revision": "3e042a842dcbd59bce4e23cce8f2cc91001ddb47",
+    "evidence": "Earlier scoped Ubuntu run 47368860347: 42 passing tests; not a complete or current-head gate. See qualification-status.md."
   },
   {
     "id": "A5",
     "title": "SDK/CLI vertical slice",
-    "status": "UNVERIFIED",
-    "scope": "initial"
+    "status": "PARTIAL",
+    "scope": "initial",
+    "evidence_revision": "3e042a842dcbd59bce4e23cce8f2cc91001ddb47",
+    "evidence": "Earlier scoped Ubuntu run 47368860347: 42 passing tests; not a complete or current-head gate. See qualification-status.md."
   },
   {
     "id": "B1",
     "title": "Explicit finite-volume diffusion",
-    "status": "UNVERIFIED",
-    "scope": "initial"
+    "status": "PARTIAL",
+    "scope": "initial",
+    "evidence_revision": "3e042a842dcbd59bce4e23cce8f2cc91001ddb47",
+    "evidence": "Earlier scoped Ubuntu run 47368860347: 42 passing tests; not a complete or current-head gate. See qualification-status.md."
   },
   {
     "id": "B2",
     "title": "Prescribed-velocity conservative advection",
-    "status": "UNVERIFIED",
-    "scope": "initial"
+    "status": "PARTIAL",
+    "scope": "initial",
+    "evidence_revision": "3e042a842dcbd59bce4e23cce8f2cc91001ddb47",
+    "evidence": "Earlier scoped Ubuntu run 47368860347: 42 passing tests; not a complete or current-head gate. See qualification-status.md."
   },
   {
     "id": "B3",
     "title": "Coupled advection–diffusion and sources",
-    "status": "UNVERIFIED",
-    "scope": "initial"
+    "status": "PARTIAL",
+    "scope": "initial",
+    "evidence_revision": "3e042a842dcbd59bce4e23cce8f2cc91001ddb47",
+    "evidence": "Earlier scoped Ubuntu run 47368860347: 42 passing tests; not a complete or current-head gate. See qualification-status.md."
   },
   {
     "id": "B4",
     "title": "Timestep controller and solver diagnostics",
-    "status": "UNVERIFIED",
-    "scope": "initial"
+    "status": "PARTIAL",
+    "scope": "initial",
+    "evidence_revision": "3e042a842dcbd59bce4e23cce8f2cc91001ddb47",
+    "evidence": "Earlier scoped Ubuntu run 47368860347: 42 passing tests; not a complete or current-head gate. See qualification-status.md."
   },
   {
     "id": "B5",
     "title": "Scalar experiment suite and independent reference",
-    "status": "UNVERIFIED",
-    "scope": "initial"
+    "status": "PARTIAL",
+    "scope": "initial",
+    "evidence_revision": "3e042a842dcbd59bce4e23cce8f2cc91001ddb47",
+    "evidence": "Earlier scoped Ubuntu run 47368860347: 42 passing tests; not a complete or current-head gate. See qualification-status.md."
   },
   {
     "id": "C1",
     "title": "Pressure Poisson and projection",
-    "status": "UNVERIFIED",
-    "scope": "initial"
+    "status": "PARTIAL",
+    "scope": "initial",
+    "evidence_revision": "3e042a842dcbd59bce4e23cce8f2cc91001ddb47",
+    "evidence": "Earlier scoped Ubuntu run 47368860347: 42 passing tests; not a complete or current-head gate. See qualification-status.md."
   },
   {
     "id": "C2",
     "title": "Momentum flux and viscosity",
-    "status": "UNVERIFIED",
-    "scope": "initial"
+    "status": "PARTIAL",
+    "scope": "initial",
+    "evidence_revision": "3e042a842dcbd59bce4e23cce8f2cc91001ddb47",
+    "evidence": "Earlier scoped Ubuntu run 47368860347: 42 passing tests; not a complete or current-head gate. See qualification-status.md."
   },
   {
     "id": "C3",
     "title": "End-to-end flow stepping and passive scalar coupling",
-    "status": "UNVERIFIED",
-    "scope": "initial"
+    "status": "PARTIAL",
+    "scope": "initial",
+    "evidence_revision": "3e042a842dcbd59bce4e23cce8f2cc91001ddb47",
+    "evidence": "Earlier scoped Ubuntu run 47368860347: 42 passing tests; not a complete or current-head gate. See qualification-status.md."
   },
   {
     "id": "C4",
     "title": "Wall channels, cavity and flow configuration",
-    "status": "UNVERIFIED",
-    "scope": "initial"
+    "status": "PARTIAL",
+    "scope": "initial",
+    "evidence_revision": "3e042a842dcbd59bce4e23cce8f2cc91001ddb47",
+    "evidence": "Earlier scoped Ubuntu run 47368860347: 42 passing tests; not a complete or current-head gate. See qualification-status.md."
   },
   {
     "id": "C5",
     "title": "Vortex experiments and physical diagnostics",
-    "status": "UNVERIFIED",
-    "scope": "initial"
+    "status": "PARTIAL",
+    "scope": "initial",
+    "evidence_revision": "3e042a842dcbd59bce4e23cce8f2cc91001ddb47",
+    "evidence": "Earlier scoped Ubuntu run 47368860347: 42 passing tests; not a complete or current-head gate. See qualification-status.md."
   },
   {
     "id": "D1",
     "title": "Analytic reference and manufactured fields",
-    "status": "UNVERIFIED",
-    "scope": "initial"
+    "status": "PARTIAL",
+    "scope": "initial",
+    "evidence_revision": "3e042a842dcbd59bce4e23cce8f2cc91001ddb47",
+    "evidence": "Earlier scoped Ubuntu run 47368860347: 42 passing tests; not a complete or current-head gate. See qualification-status.md."
   },
   {
     "id": "D2",
     "title": "Convergence and conservation reports",
-    "status": "UNVERIFIED",
-    "scope": "initial"
+    "status": "PARTIAL",
+    "scope": "initial",
+    "evidence_revision": "3e042a842dcbd59bce4e23cce8f2cc91001ddb47",
+    "evidence": "Earlier scoped Ubuntu run 47368860347: 42 passing tests; not a complete or current-head gate. See qualification-status.md."
   },
   {
     "id": "D3",
     "title": "Published cavity benchmark",
     "status": "UNVERIFIED",
-    "scope": "initial"
+    "scope": "initial",
+    "evidence": "Full acceptance still requires executed scientific/native qualification evidence."
   },
   {
     "id": "D4",
     "title": "Full experiment catalogue and parameter sweeps",
-    "status": "UNVERIFIED",
-    "scope": "initial"
+    "status": "PARTIAL",
+    "scope": "initial",
+    "evidence_revision": "3e042a842dcbd59bce4e23cce8f2cc91001ddb47",
+    "evidence": "Earlier scoped Ubuntu run 47368860347: 42 passing tests; not a complete or current-head gate. See qualification-status.md."
   },
   {
     "id": "D5",
     "title": "Reliability, adversarial science and workload harness",
-    "status": "UNVERIFIED",
-    "scope": "initial"
+    "status": "PARTIAL",
+    "scope": "initial",
+    "evidence_revision": "3e042a842dcbd59bce4e23cce8f2cc91001ddb47",
+    "evidence": "Earlier scoped Ubuntu run 47368860347: 42 passing tests; not a complete or current-head gate. See qualification-status.md."
   },
   {
     "id": "E1",
     "title": "Workspace, editor and persistence",
-    "status": "UNVERIFIED",
-    "scope": "initial"
+    "status": "PARTIAL",
+    "scope": "initial",
+    "evidence_revision": "3e042a842dcbd59bce4e23cce8f2cc91001ddb47",
+    "evidence": "Earlier scoped Ubuntu run 47368860347: 42 passing tests; not a complete or current-head gate. See qualification-status.md."
   },
   {
     "id": "E2",
     "title": "Run controller and synchronized timeline",
-    "status": "UNVERIFIED",
-    "scope": "initial"
+    "status": "PARTIAL",
+    "scope": "initial",
+    "evidence_revision": "3e042a842dcbd59bce4e23cce8f2cc91001ddb47",
+    "evidence": "Earlier scoped Ubuntu run 47368860347: 42 passing tests; not a complete or current-head gate. See qualification-status.md."
   },
   {
     "id": "E3",
     "title": "Field rendering, vectors and contours",
-    "status": "UNVERIFIED",
-    "scope": "initial"
+    "status": "PARTIAL",
+    "scope": "initial",
+    "evidence_revision": "3e042a842dcbd59bce4e23cce8f2cc91001ddb47",
+    "evidence": "Earlier scoped Ubuntu run 47368860347: 42 passing tests; not a complete or current-head gate. See qualification-status.md."
   },
   {
     "id": "E4",
     "title": "Streamlines, pathlines and comparison dashboards",
-    "status": "UNVERIFIED",
-    "scope": "initial"
+    "status": "PARTIAL",
+    "scope": "initial",
+    "evidence_revision": "3e042a842dcbd59bce4e23cce8f2cc91001ddb47",
+    "evidence": "Earlier scoped Ubuntu run 47368860347: 42 passing tests; not a complete or current-head gate. See qualification-status.md."
   },
   {
     "id": "E5",
     "title": "UX refinement, accessibility and offline studio smoke",
-    "status": "UNVERIFIED",
-    "scope": "initial"
+    "status": "PARTIAL",
+    "scope": "initial",
+    "evidence_revision": "3e042a842dcbd59bce4e23cce8f2cc91001ddb47",
+    "evidence": "Earlier scoped Ubuntu run 47368860347: 42 passing tests; not a complete or current-head gate. See qualification-status.md."
   },
   {
     "id": "F1",
     "title": "Publication-grade PNG/SVG",
-    "status": "UNVERIFIED",
-    "scope": "initial"
+    "status": "PARTIAL",
+    "scope": "initial",
+    "evidence_revision": "3e042a842dcbd59bce4e23cce8f2cc91001ddb47",
+    "evidence": "Earlier scoped Ubuntu run 47368860347: 42 passing tests; not a complete or current-head gate. See qualification-status.md."
   },
   {
     "id": "F2",
     "title": "Timeline and actual MP4 encoding",
-    "status": "UNVERIFIED",
-    "scope": "initial"
+    "status": "PARTIAL",
+    "scope": "initial",
+    "evidence_revision": "3e042a842dcbd59bce4e23cce8f2cc91001ddb47",
+    "evidence": "Earlier scoped Ubuntu run 47368860347: 42 passing tests; not a complete or current-head gate. See qualification-status.md."
   },
   {
     "id": "F3",
     "title": "Scientific exchange, SDK and CLI closure",
-    "status": "UNVERIFIED",
-    "scope": "initial"
+    "status": "PARTIAL",
+    "scope": "initial",
+    "evidence_revision": "3e042a842dcbd59bce4e23cce8f2cc91001ddb47",
+    "evidence": "Earlier scoped Ubuntu run 47368860347: 42 passing tests; not a complete or current-head gate. See qualification-status.md."
   },
   {
     "id": "F4",
     "title": "Installation, distribution and documentation",
-    "status": "UNVERIFIED",
-    "scope": "initial"
+    "status": "PARTIAL",
+    "scope": "initial",
+    "evidence_revision": "3e042a842dcbd59bce4e23cce8f2cc91001ddb47",
+    "evidence": "Earlier scoped Ubuntu run 47368860347: 42 passing tests; not a complete or current-head gate. See qualification-status.md."
   },
   {
     "id": "F5",
     "title": "Release integration and evidence closure",
     "status": "UNVERIFIED",
-    "scope": "initial"
+    "scope": "initial",
+    "evidence": "Full acceptance still requires executed scientific/native qualification evidence."
   },
   {
     "id": "G1",
